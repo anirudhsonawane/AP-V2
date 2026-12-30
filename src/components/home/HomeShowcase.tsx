@@ -68,16 +68,14 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       track.querySelectorAll<HTMLImageElement>(".ap-stair-img"),
     );
 
-    const applyCrop = (
-      idx: number,
-      cropBottomPct: number,
-    ) => {
+    const applyCrop = (idx: number, cropBottomPct: number) => {
       const media = mediaNodes[idx];
       if (!media) return;
       const clipVal = `inset(0px 0px ${cropBottomPct.toFixed(2)}% 0px)`;
       media.style.clipPath = clipVal;
-      (media.style as CSSStyleDeclaration & { webkitClipPath?: string }).webkitClipPath =
-        clipVal;
+      (
+        media.style as CSSStyleDeclaration & { webkitClipPath?: string }
+      ).webkitClipPath = clipVal;
       const caption = captionNodes[idx];
       if (caption && fullMediaH > 0) {
         const visiblePx = fullMediaH * (1 - cropBottomPct / 100);
@@ -94,7 +92,10 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         mediaNodes[i].style.height = `${fullMediaH}px`;
         if (reducedMotion) {
           const factor = Number(mediaNodes[i].dataset.factor || "0.8");
-          const staticCrop = Math.max(0, Math.min(44, (1 - factor / 0.96) * 100));
+          const staticCrop = Math.max(
+            0,
+            Math.min(44, (1 - factor / 0.96) * 100),
+          );
           applyCrop(i, staticCrop);
         }
       }
@@ -123,7 +124,8 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging) return;
-      scrollTargetRef.current = dragStartTarget - (event.clientX - dragStartX) * 1.35;
+      scrollTargetRef.current =
+        dragStartTarget - (event.clientX - dragStartX) * 1.35;
     };
 
     const onPointerUp = () => {
@@ -144,10 +146,14 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
       // Continuous steady right-to-left cruise once the page appears (matches auge-xp.com recording)
       const targetMult = hoverPauseRef.current ? 0.25 : 1;
-      speedMultRef.current += (targetMult - speedMultRef.current) * (1 - Math.exp(-6 * dt));
+      speedMultRef.current +=
+        (targetMult - speedMultRef.current) * (1 - Math.exp(-6 * dt));
 
       if (!reducedMotion && revealedRef.current && !dragging) {
-        const baseSpeed = Math.min(155, Math.max(95, window.innerWidth * 0.115));
+        const baseSpeed = Math.min(
+          250,
+          Math.max(160, window.innerWidth * 0.185),
+        );
         const advance = baseSpeed * speedMultRef.current * dt;
         scrollTargetRef.current += advance;
         scrollCurrentRef.current += advance;
@@ -192,12 +198,15 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
             const shiftPct = Math.max(-8, Math.min(8, norm * -11));
             img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(1.18)`;
 
-            // Exact auge-xp.com diagonal staircase cut:
-            // u = 1.0 (entering right edge) -> full height (0% bottom crop)
-            // u = 0.0 (exiting left edge)   -> cropped shorter (~45% cut from bottom)
-            const u = Math.max(0, Math.min(1, cardCenter / vpW));
-            const eased = 0.55 * u + 0.45 * u * u;
-            const cropBottomPct = (1 - eased) * 45;
+            // Smooth continuous diagonal staircase cut from the very first pixel entering
+            // on the right (rect.left = vpW) to the very last pixel exiting on the left (rect.right = 0)
+            const halfCard = rect.width / 2;
+            const u = Math.max(
+              0,
+              Math.min(1, (cardCenter + halfCard) / (vpW + rect.width)),
+            );
+            const eased = 0.65 * u + 0.35 * u * u;
+            const cropBottomPct = (1 - eased) * 46;
             applyCrop(i, cropBottomPct);
           }
         }
@@ -362,10 +371,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
                 hoverPauseRef.current = false;
               }}
             >
-              <div
-                className="ap-stair-media"
-                data-factor={item.heightFactor}
-              >
+              <div className="ap-stair-media" data-factor={item.heightFactor}>
                 <img
                   className="ap-stair-img"
                   src={item.image}
@@ -418,22 +424,34 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           <p ref={eyebrowRef} className="ap-intro-eyebrow" />
           <p style={{ margin: 0 }}>
             <span className="ap-intro-line-mask">
-              <span className="ap-intro-line" style={{ transitionDelay: "0.08s" }}>
+              <span
+                className="ap-intro-line"
+                style={{ transitionDelay: "0.08s" }}
+              >
                 An ISO 9001:2015 certified CQV &amp; validation
               </span>
             </span>
             <span className="ap-intro-line-mask">
-              <span className="ap-intro-line" style={{ transitionDelay: "0.16s" }}>
+              <span
+                className="ap-intro-line"
+                style={{ transitionDelay: "0.16s" }}
+              >
                 partner delivering airflow visualisation,
               </span>
             </span>
             <span className="ap-intro-line-mask">
-              <span className="ap-intro-line" style={{ transitionDelay: "0.24s" }}>
+              <span
+                className="ap-intro-line"
+                style={{ transitionDelay: "0.24s" }}
+              >
                 media fill, pure steam, HVAC, thermal
               </span>
             </span>
             <span className="ap-intro-line-mask">
-              <span className="ap-intro-line" style={{ transitionDelay: "0.32s" }}>
+              <span
+                className="ap-intro-line"
+                style={{ transitionDelay: "0.32s" }}
+              >
                 mapping &amp; CSV across India since 2012.
               </span>
             </span>
@@ -442,10 +460,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       </section>
 
       {/* Bottom-Right Floating Dusk Blue Menu */}
-      <div
-        ref={menuRef}
-        className={`ap-fab-wrap ${menuOpen ? "is-open" : ""}`}
-      >
+      <div ref={menuRef} className={`ap-fab-wrap ${menuOpen ? "is-open" : ""}`}>
         <nav className="ap-fab-card" aria-label="Primary navigation">
           <button
             type="button"

@@ -75,7 +75,9 @@
 
 .ap-stair-card {
   position: relative;
-  flex: 0 0 clamp(250px, 29vw, 424px);
+  /* Exactly 3 full cards (or 2 full + 2 edge peeks = 4 max) at any scroll offset */
+  flex: 0 0 33.3333vw;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   user-select: none;
@@ -450,7 +452,7 @@
   }
 
   .ap-stair-card {
-    flex-basis: 72vw;
+    flex: 0 0 82vw;
   }
 
   .ap-hide-mobile {
