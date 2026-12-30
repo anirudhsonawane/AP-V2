@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 interface PixelWordmarkProps {
-  wordmarkRef: React.RefObject<HTMLHeadingElement | null>;
+  wordmarkRef: React.RefObject<HTMLDivElement | null>;
 }
 
 interface TrailCell {
@@ -333,13 +333,18 @@ export function PixelWordmark({ wordmarkRef }: PixelWordmarkProps) {
 
   return (
     <h1
-      ref={wordmarkRef}
       className="ap-wordmark ap-wordmark--pixel"
       aria-label="Ayush Pharma and Engineering"
     >
       <span className="ap-sr-only">Ayush Pharma &amp; Engineering</span>
       <div className="ap-wordmark-stack" aria-hidden="true">
-        <div ref={hostRef} className="ap-pixel-wm-host">
+        <div
+          ref={(el) => {
+            hostRef.current = el;
+            wordmarkRef.current = el;
+          }}
+          className="ap-pixel-wm-host"
+        >
           <canvas ref={canvasRef} className="ap-pixel-wm-canvas" />
         </div>
         <span className="ap-wordmark-sub">pharma &amp; engineering</span>

@@ -87,7 +87,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const wordmarkRef = useRef<HTMLHeadingElement>(null);
+  const wordmarkRef = useRef<HTMLDivElement>(null);
   const eyebrowRef = useRef<HTMLParagraphElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const cursorLayerRef = useRef<HTMLDivElement>(null);
@@ -126,6 +126,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     let dragging = false;
     let dragStartX = 0;
     let dragStartTarget = 0;
+    let wmSkewCurrent = 0;
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -248,11 +249,17 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         track.style.transform = `translate3d(${-wrapped}px, 0, 0) skewX(${totalSkew.toFixed(2)}deg)`;
 
         if (wordmarkRef.current && !reducedMotion) {
-          const wmSkew = Math.max(
-            -14,
-            Math.min(14, velSkew * 1.35 + entranceSkewRef.current * 1.0),
-          );
-          wordmarkRef.current.style.transform = `skewX(${wmSkew.toFixed(2)}deg)`;
+          // Dedicated dramatic scroll-linked skew on AYUSH (matches 10:40 PM ref:
+          // leans / forward when scrolling down/right, \ backward when scrolling up/left,
+          // springs straight to 0° when stopped, while "pharma & engineering" stays grounded!)
+          const targetWmSkew =
+            Math.max(-18, Math.min(18, diff * -0.058)) + entranceSkewRef.current * 1.1;
+          wmSkewCurrent += (targetWmSkew - wmSkewCurrent) * (1 - Math.exp(-7.2 * dt));
+          const clampedWmSkew = Math.max(-18, Math.min(18, wmSkewCurrent));
+          wordmarkRef.current.style.transform =
+            Math.abs(clampedWmSkew) > 0.04
+              ? `skewX(${clampedWmSkew.toFixed(2)}deg)`
+              : "none";
         }
 
         // Smooth position-based bottom auto-crop + parallax (images stay clean & un-zoomed)
