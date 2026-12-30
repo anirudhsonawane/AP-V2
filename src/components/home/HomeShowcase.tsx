@@ -1,0 +1,448 @@
+import { useEffect, useRef, useState } from "react";
+
+import { SHOWCASE_SERVICES } from "../../data/services";
+import "./HomeShowcase.css";
+
+interface HomeShowcaseProps {
+  revealed: boolean;
+  onReplayIntro: () => void;
+}
+
+const EYEBROW_TEXT = "AYUSH PHARMA & ENGINEERING©";
+const UPPER_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function randomUpper(ch: string) {
+  if (ch === " " || ch === "©" || ch === "&") return ch;
+  return UPPER_GLYPHS[Math.floor(Math.random() * UPPER_GLYPHS.length)];
+}
+
+export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [pushedIdx, setPushedIdx] = useState<number | null>(null);
+
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const wordmarkRef = useRef<HTMLHeadingElement>(null);
+  const eyebrowRef = useRef<HTMLParagraphElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuOpenRef = useRef(false);
+  const scrollTargetRef = useRef(0);
+  const scrollCurrentRef = useRef(0);
+  const entranceSkewRef = useRef(0);
+
+  menuOpenRef.current = menuOpen;
+
+  // Double the 7 services for seamless infinite horizontal looping
+  const loopItems = [...SHOWCASE_SERVICES, ...SHOWCASE_SERVICES];
+
+  // Infinite wheel/drag horizontal staircase carousel with velocity skew & inner parallax
+  useEffect(() => {
+    const viewport = carouselRef.current;
+    const track = trackRef.current;
+    if (!viewport || !track) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    let halfWidth = 0;
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartTarget = 0;
+    let rafId = 0;
+
+    if (!reducedMotion && scrollTargetRef.current === 0 && scrollCurrentRef.current === 0) {
+      scrollTargetRef.current = 320;
+      scrollCurrentRef.current = 320;
+    }
+
+    const measure = () => {
+      halfWidth = track.scrollWidth / 2;
+      const bandH = viewport.clientHeight;
+      track.querySelectorAll<HTMLElement>(".ap-stair-media").forEach((el) => {
+        const factor = Number(el.dataset.factor || "0.8");
+        el.style.height = `${Math.max(180, Math.round(bandH * factor))}px`;
+      });
+    };
+
+    measure();
+    window.addEventListener("resize", measure);
+
+    const onWheel = (event: WheelEvent) => {
+      // Allow vertical wheel anywhere on the non-scrolling homepage to glide horizontally
+      if (menuOpenRef.current) return;
+      const delta =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)
+          ? event.deltaX
+          : event.deltaY;
+      if (Math.abs(delta) < 1) return;
+      event.preventDefault();
+      scrollTargetRef.current += delta * 1.1;
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      dragging = true;
+      dragStartX = event.clientX;
+      dragStartTarget = scrollTargetRef.current;
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (!dragging) return;
+      scrollTargetRef.current = dragStartTarget - (event.clientX - dragStartX) * 1.35;
+    };
+
+    const onPointerUp = () => {
+      dragging = false;
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    viewport.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+
+    const imgNodes = Array.from(
+      track.querySelectorAll<HTMLImageElement>(".ap-stair-img"),
+    );
+
+    const tick = () => {
+      if (halfWidth === 0) measure();
+
+      const diff = scrollTargetRef.current - scrollCurrentRef.current;
+      scrollCurrentRef.current += reducedMotion ? diff : diff * 0.085;
+      entranceSkewRef.current *= 0.9;
+
+      if (halfWidth > 0) {
+        let wrapped = scrollCurrentRef.current % halfWidth;
+        if (wrapped < 0) wrapped += halfWidth;
+
+        const velSkew = reducedMotion
+          ? 0
+          : Math.max(-7, Math.min(7, diff * -0.024));
+        const totalSkew = velSkew + entranceSkewRef.current * 0.45;
+
+        track.style.transform = `translate3d(${-wrapped}px, 0, 0) skewX(${totalSkew.toFixed(2)}deg)`;
+
+        // Subtle counter-skew on giant wordmark matching auge-xp.com momentum feel
+        if (wordmarkRef.current && !reducedMotion) {
+          const wmSkew = Math.max(
+            -14,
+            Math.min(14, velSkew * 1.45 + entranceSkewRef.current * 1.1),
+          );
+          wordmarkRef.current.style.transform = `skewX(${wmSkew.toFixed(2)}deg)`;
+        }
+
+        // Inner horizontal image parallax relative to viewport center
+        if (!reducedMotion) {
+          const vpCenter = window.innerWidth / 2;
+          for (let i = 0; i < imgNodes.length; i++) {
+            const img = imgNodes[i];
+            const rect = img.parentElement?.getBoundingClientRect();
+            if (!rect) continue;
+            const cardCenter = rect.left + rect.width / 2;
+            const norm = (cardCenter - vpCenter) / Math.max(1, window.innerWidth);
+            const shiftPct = Math.max(-8, Math.min(8, norm * -11));
+            img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(1.18)`;
+          }
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("wheel", onWheel);
+      viewport.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, []);
+
+  // Kick entrance momentum when preloader peels off (and reset cleanly on replay)
+  useEffect(() => {
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (reducedMotion) {
+      scrollTargetRef.current = 0;
+      scrollCurrentRef.current = 0;
+      entranceSkewRef.current = 0;
+      return;
+    }
+
+    if (revealed) {
+      scrollTargetRef.current = 0;
+      entranceSkewRef.current = -11;
+    } else {
+      scrollTargetRef.current = 320;
+      scrollCurrentRef.current = 320;
+      entranceSkewRef.current = 0;
+    }
+  }, [revealed]);
+
+  // Balanced glyph scramble on the right intro eyebrow upon preloader reveal
+  useEffect(() => {
+    const el = eyebrowRef.current;
+    if (!el) return;
+
+    if (!revealed) {
+      el.textContent = "";
+      return;
+    }
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (reducedMotion) {
+      el.textContent = EYEBROW_TEXT;
+      return;
+    }
+
+    const thresholds = Array.from(EYEBROW_TEXT, (ch) =>
+      ch === " " || ch === "©" || ch === "&" ? 0 : 0.16 + Math.random() * 0.8,
+    );
+    const current = Array.from(EYEBROW_TEXT, (ch) => randomUpper(ch));
+    const start = performance.now();
+    const duration = 1050;
+    let lastSwap = 0;
+    let raf = 0;
+
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const shouldSwap = now - lastSwap >= 42;
+      if (shouldSwap) lastSwap = now;
+
+      for (let i = 0; i < EYEBROW_TEXT.length; i++) {
+        const ch = EYEBROW_TEXT[i];
+        if (ch === " " || ch === "©" || ch === "&" || p >= thresholds[i]) {
+          current[i] = ch;
+        } else if (shouldSwap) {
+          current[i] = randomUpper(ch);
+        }
+      }
+      el.textContent = current.join("");
+      if (p < 1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        el.textContent = EYEBROW_TEXT;
+      }
+    };
+
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [revealed]);
+
+  // Outside click / Escape to close floating bottom-right menu card
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !menuRef.current?.contains(event.target)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  const wordmarkLetters = ["Y", "U", "S", "H"];
+
+  return (
+    <div className={`ap-home ${revealed ? "is-revealed" : ""}`}>
+      {/* Fixed top-right AP mark */}
+      <button
+        type="button"
+        className="ap-corner-mark"
+        onClick={onReplayIntro}
+        aria-label="Ayush Pharma & Engineering — replay intro"
+        title="Replay intro"
+      />
+
+      {/* Top 62%: Infinite Staircase Horizontal Services Carousel */}
+      <div
+        ref={carouselRef}
+        className="ap-carousel"
+        role="region"
+        aria-label="Ayush Pharma & Engineering core validation services"
+      >
+        <div ref={trackRef} className="ap-carousel-track">
+          {loopItems.map((item, idx) => (
+            <article
+              key={`${item.id}-${idx}`}
+              className="ap-stair-card"
+              aria-hidden={idx >= SHOWCASE_SERVICES.length}
+            >
+              <div
+                className="ap-stair-media"
+                data-factor={item.heightFactor}
+              >
+                <img
+                  className="ap-stair-img"
+                  src={item.image}
+                  alt={idx < SHOWCASE_SERVICES.length ? item.alt : ""}
+                  draggable={false}
+                />
+                <span className="ap-stair-pill">View service</span>
+              </div>
+
+              <div className="ap-stair-caption">
+                <h2 className="ap-stair-title">{item.title}</h2>
+                <span className="ap-stair-cat">{item.category}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom 38%: Giant interactive A◆YUSH wordmark + scramble intro */}
+      <section className="ap-bottom" aria-label="Brand overview">
+        <h1
+          ref={wordmarkRef}
+          className="ap-wordmark"
+          aria-label="Ayush Pharma and Engineering"
+        >
+          <span
+            className={`ap-wm-letter ${pushedIdx === -1 ? "is-pushed" : ""}`}
+            onMouseEnter={() => setPushedIdx(-1)}
+            onMouseLeave={() => setPushedIdx(null)}
+          >
+            A
+          </span>
+          <span className="ap-wm-diamond" aria-hidden="true" />
+          {wordmarkLetters.map((letter, idx) => (
+            <span
+              key={letter}
+              className={`ap-wm-letter ${pushedIdx === idx ? "is-pushed" : ""}`}
+              onMouseEnter={() => setPushedIdx(idx)}
+              onMouseLeave={() => setPushedIdx(null)}
+            >
+              {letter}
+            </span>
+          ))}
+        </h1>
+
+        <div className="ap-intro">
+          <p ref={eyebrowRef} className="ap-intro-eyebrow" />
+          <p style={{ margin: 0 }}>
+            <span className="ap-intro-line-mask">
+              <span className="ap-intro-line" style={{ transitionDelay: "0.08s" }}>
+                An ISO 9001:2015 certified CQV &amp; validation
+              </span>
+            </span>
+            <span className="ap-intro-line-mask">
+              <span className="ap-intro-line" style={{ transitionDelay: "0.16s" }}>
+                partner delivering airflow visualisation,
+              </span>
+            </span>
+            <span className="ap-intro-line-mask">
+              <span className="ap-intro-line" style={{ transitionDelay: "0.24s" }}>
+                media fill, pure steam, HVAC, thermal
+              </span>
+            </span>
+            <span className="ap-intro-line-mask">
+              <span className="ap-intro-line" style={{ transitionDelay: "0.32s" }}>
+                mapping &amp; CSV across India since 2012.
+              </span>
+            </span>
+          </p>
+        </div>
+      </section>
+
+      {/* Bottom-Right Floating Dusk Blue Menu */}
+      <div
+        ref={menuRef}
+        className={`ap-fab-wrap ${menuOpen ? "is-open" : ""}`}
+      >
+        <nav className="ap-fab-card" aria-label="Primary navigation">
+          <button
+            type="button"
+            className="ap-fab-link"
+            onClick={() => setMenuOpen(false)}
+          >
+            Services
+          </button>
+          <button
+            type="button"
+            className="ap-fab-link"
+            onClick={() => setMenuOpen(false)}
+          >
+            About
+          </button>
+          <button
+            type="button"
+            className="ap-fab-link"
+            onClick={() => setMenuOpen(false)}
+          >
+            Experts
+          </button>
+          <a
+            href="mailto:info@ayushpharmaeng.com"
+            className="ap-fab-link"
+            onClick={() => setMenuOpen(false)}
+          >
+            Let’s talk
+          </a>
+          <button
+            type="button"
+            className="ap-fab-link ap-fab-sub"
+            onClick={() => {
+              setMenuOpen(false);
+              onReplayIntro();
+            }}
+          >
+            ↻ Replay Intro
+          </button>
+          <span className="ap-fab-diamond" aria-hidden="true" />
+        </nav>
+
+        <button
+          type="button"
+          className="ap-fab-btn"
+          aria-expanded={menuOpen}
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          <span className="ap-fab-lines" aria-hidden="true">
+            <span />
+            <span />
+          </span>
+        </button>
+      </div>
+
+      {/* Fixed Minimal Bottom Bar */}
+      <footer className="ap-bottom-bar">
+        <div className="ap-bar-group">
+          <span>© 2026</span>
+          <span className="ap-hide-mobile">—</span>
+          <span className="ap-hide-mobile">ISO 9001:2015</span>
+          <span>|</span>
+          <a href="tel:+919370111116">+91 93701 11116</a>
+        </div>
+
+        <div className="ap-bar-group">
+          <a href="mailto:info@ayushpharmaeng.com">Email</a>
+          <span>|</span>
+          <span>Chhatrapati Sambhaji Nagar</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default HomeShowcase;

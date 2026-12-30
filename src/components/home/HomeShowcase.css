@@ -1,0 +1,460 @@
+/* =========================================
+   AP-V2 — AUGE-STYLE HOMEPAGE SHOWCASE
+   Palette: Dusk Blue (#26538D) × Azure Mist (#F0FFFF)
+========================================= */
+
+.ap-home {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 560px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--azure-mist);
+  color: var(--dusk-blue);
+  padding-bottom: 42px;
+}
+
+/* Fixed top-right AP mark (exact navbar logo alpha-masked) */
+.ap-corner-mark {
+  position: fixed;
+  top: clamp(16px, 2.4vw, 26px);
+  right: clamp(16px, 2.6vw, 32px);
+  z-index: 60;
+  width: clamp(42px, 3.6vw, 54px);
+  aspect-ratio: 864 / 608;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background-color: var(--azure-mist);
+  filter: drop-shadow(0 1px 6px rgba(22, 51, 88, 0.55));
+  -webkit-mask-image: url("/assets/brand/ap-white.png");
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  mask-image: url("/assets/brand/ap-white.png");
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.ap-corner-mark:hover {
+  transform: scale(1.06);
+  opacity: 0.9;
+}
+
+/* === TOP 60%: INFINITE STAIRCASE CAROUSEL === */
+.ap-carousel {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.ap-carousel:active {
+  cursor: grabbing;
+}
+
+.ap-carousel-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  height: 100%;
+  will-change: transform;
+  transform-origin: left top;
+}
+
+.ap-stair-card {
+  position: relative;
+  flex: 0 0 clamp(250px, 29vw, 424px);
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.ap-stair-media {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #163358;
+}
+
+.ap-stair-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  transform: scale(1.18);
+  will-change: transform;
+  transition: filter 0.38s ease;
+}
+
+.ap-stair-card:hover .ap-stair-img {
+  filter: brightness(0.84);
+}
+
+.ap-stair-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 11px;
+  background: var(--dusk-blue);
+  color: var(--azure-mist);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.24s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ap-stair-card:hover .ap-stair-pill {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Title & standard slide cleanly right beneath the photo on hover */
+.ap-stair-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 12px 0;
+  color: var(--dusk-blue);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.26s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ap-stair-card:hover .ap-stair-caption {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ap-stair-title {
+  margin: 0;
+  font-family: "Helvetica Neue", "Arial Narrow", "Inter", Arial, sans-serif;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.ap-stair-cat {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dusk-muted);
+  white-space: nowrap;
+}
+
+/* === BOTTOM 40%: GIANT WORDMARK + SCRAMBLE INTRO === */
+.ap-bottom {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(240px, 0.68fr);
+  gap: clamp(18px, 4vw, 56px);
+  align-items: end;
+  padding: clamp(14px, 2vw, 24px) clamp(18px, 3vw, 34px) clamp(6px, 1vw, 12px);
+}
+
+.ap-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  margin: 0;
+  font-family: "Helvetica Neue", "Arial Narrow", Impact, "Inter", Arial, sans-serif;
+  font-size: clamp(3.6rem, 12.2vw, 10.4rem);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  color: var(--dusk-blue);
+  transform-origin: left bottom;
+  will-change: transform;
+  cursor: default;
+}
+
+/* Interactive glyph-push letters matching auge-xp.com AUGE hover */
+.ap-wm-letter {
+  display: inline-block;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s ease;
+}
+
+.ap-wm-letter.is-pushed {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  transform: translateY(-4%) scale(1.04);
+  color: #163d6e;
+}
+
+.ap-wm-diamond {
+  display: inline-block;
+  width: clamp(12px, 1.55vw, 22px);
+  height: clamp(12px, 1.55vw, 22px);
+  background: var(--dusk-blue);
+  transform: rotate(45deg);
+  margin: 0 0.08em 0.08em;
+  align-self: flex-end;
+  flex: 0 0 auto;
+}
+
+.ap-intro {
+  max-width: 345px;
+  padding-bottom: 4px;
+}
+
+.ap-intro-eyebrow {
+  margin: 0 0 10px;
+  min-height: 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dusk-blue);
+}
+
+.ap-intro-line-mask {
+  display: block;
+  overflow: hidden;
+}
+
+.ap-intro-line {
+  display: block;
+  font-size: clamp(0.82rem, 1.02vw, 0.94rem);
+  line-height: 1.48;
+  color: var(--dusk-muted);
+  transform: translateY(108%);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-home.is-revealed .ap-intro-line {
+  transform: translateY(0%);
+}
+
+/* === FLOATING BOTTOM-RIGHT DUSK BLUE MENU === */
+.ap-fab-wrap {
+  position: fixed;
+  right: clamp(16px, 2.6vw, 32px);
+  bottom: 44px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ap-fab-card {
+  position: relative;
+  width: 210px;
+  padding: 18px 20px 22px;
+  background: var(--dusk-blue);
+  color: var(--azure-mist);
+  transform-origin: bottom right;
+  transform: scale(0.9) translateY(12px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: 0 22px 48px -16px rgba(38, 83, 141, 0.48);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    visibility 0.2s ease;
+}
+
+.ap-fab-wrap.is-open .ap-fab-card {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.ap-fab-link {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 3px 0;
+  background: transparent;
+  color: var(--azure-mist);
+  text-align: left;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.28;
+  cursor: pointer;
+  transition: opacity 0.18s ease, transform 0.2s ease;
+}
+
+.ap-fab-link:hover {
+  opacity: 0.72;
+  transform: translateX(6px);
+}
+
+.ap-fab-sub {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(240, 255, 255, 0.22);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.ap-fab-diamond {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 11px;
+  height: 11px;
+  background: var(--azure-mist);
+  transform: rotate(45deg);
+}
+
+.ap-fab-btn {
+  width: 60px;
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--dusk-blue);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 26px -10px rgba(38, 83, 141, 0.54);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.ap-fab-btn:hover {
+  background: var(--dusk-blue-hover);
+  transform: scale(1.05);
+}
+
+.ap-fab-lines {
+  position: relative;
+  width: 24px;
+  height: 10px;
+}
+
+.ap-fab-lines span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--azure-mist);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-fab-lines span:first-child {
+  top: 1px;
+}
+
+.ap-fab-lines span:last-child {
+  top: 7px;
+}
+
+.ap-fab-wrap.is-open .ap-fab-lines span:first-child {
+  top: 4px;
+  transform: rotate(45deg);
+}
+
+.ap-fab-wrap.is-open .ap-fab-lines span:last-child {
+  top: 4px;
+  transform: rotate(-45deg);
+}
+
+/* === FIXED BOTTOM BAR === */
+.ap-bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px clamp(18px, 3vw, 34px);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dusk-blue);
+  opacity: 0.85;
+}
+
+.ap-bottom-bar a {
+  color: inherit;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.ap-bottom-bar a:hover {
+  opacity: 0.6;
+}
+
+.ap-bar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 780px) {
+  .ap-bottom {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ap-wordmark {
+    font-size: clamp(3.3rem, 17vw, 5.6rem);
+  }
+
+  .ap-stair-card {
+    flex-basis: 72vw;
+  }
+
+  .ap-hide-mobile {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-stair-img,
+  .ap-stair-pill,
+  .ap-stair-caption,
+  .ap-wm-letter,
+  .ap-intro-line,
+  .ap-fab-card,
+  .ap-fab-lines span {
+    transition: none;
+  }
+}

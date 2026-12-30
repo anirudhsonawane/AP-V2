@@ -1,14 +1,14 @@
 import { useState } from "react";
 
 import { Preloader } from "./components/preloader/Preloader";
-import "./App.css";
+import { HomeShowcase } from "./components/home/HomeShowcase";
 
 export default function App() {
   const [playKey, setPlayKey] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  const [revealed, setRevealed] = useState(false);
 
   const handleReplay = () => {
-    setLoaded(false);
+    setRevealed(false);
     setPlayKey((k) => k + 1);
   };
 
@@ -18,22 +18,10 @@ export default function App() {
         title="AYUSH"
         subtitle="Pharma & Engineering"
         playKey={playKey}
-        onComplete={() => setLoaded(true)}
+        onRevealStart={() => setRevealed(true)}
       />
 
-      <main className="ap-shell" aria-hidden={!loaded}>
-        <h1 className="ap-shell-wordmark">AYUSH</h1>
-        <p className="ap-shell-note">
-          Preloader complete — ready for homepage sections.
-        </p>
-        <button
-          type="button"
-          className="ap-shell-replay"
-          onClick={handleReplay}
-        >
-          ↻ Replay Intro
-        </button>
-      </main>
+      <HomeShowcase revealed={revealed} onReplayIntro={handleReplay} />
     </>
   );
 }

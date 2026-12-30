@@ -6,6 +6,8 @@ interface PreloaderProps {
   title?: string;
   subtitle?: string;
   playKey?: number;
+  /** Fires right as the curved Dusk Blue wave starts peeling off the top. */
+  onRevealStart?: () => void;
   onComplete?: () => void;
 }
 
@@ -31,6 +33,7 @@ export function Preloader({
   title = "AYUSH",
   subtitle = "Pharma & Engineering",
   playKey = 0,
+  onRevealStart,
   onComplete,
 }: PreloaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -41,7 +44,10 @@ export function Preloader({
   const subDarkRef = useRef<HTMLSpanElement>(null);
   const cntLightRef = useRef<HTMLSpanElement>(null);
   const cntDarkRef = useRef<HTMLSpanElement>(null);
+
+  const onRevealStartRef = useRef(onRevealStart);
   const onCompleteRef = useRef(onComplete);
+  onRevealStartRef.current = onRevealStart;
   onCompleteRef.current = onComplete;
 
   useEffect(() => {
@@ -89,6 +95,7 @@ export function Preloader({
     if (reducedMotion) {
       root.classList.add("is-done");
       document.body.style.overflow = "";
+      onRevealStartRef.current?.();
       onCompleteRef.current?.();
       return;
     }
@@ -102,8 +109,6 @@ export function Preloader({
     const scrambleSubtitle = (durationMs: number) => {
       cancelAnimationFrame(scrambleRaf);
       const start = performance.now();
-      // Randomized per-character settle thresholds so BOTH "Pharma" and
-      // "Engineering" visibly form letter-by-letter across the whole decode.
       const thresholds = Array.from(subtitle, (ch) =>
         ch === " " || ch === "©" || ch === "&" ? 0 : 0.18 + Math.random() * 0.78,
       );
@@ -135,7 +140,6 @@ export function Preloader({
       scrambleRaf = requestAnimationFrame(step);
     };
 
-    // Reset initial state cleanly for both initial load and replay
     document.body.style.overflow = "hidden";
     root.classList.remove(
       "is-done",
@@ -149,7 +153,6 @@ export function Preloader({
     stone.setAttribute("d", "M0 0 L1 0 L1 1 Q0.5 1 0 1 Z");
     setWaveD("M0 1 L1 1 L1 1 Q0.5 1 0 1 Z");
     setCounterText("000");
-    // Seed scrambled immediately so "Pharma" never flashes settled while rising
     setSubText(makeSeededScramble(subtitle));
 
     // Phase 1a (200ms): AYUSH + scrambled Pharma & Engineering rise out of clip masks
@@ -180,7 +183,6 @@ export function Preloader({
     );
 
     // Phase 2 (1850ms): Curved concave Dusk Blue (#26538D) SVG wave sweeps UP smoothly
-    // while dual clipPath plane flips text cleanly from Dusk Blue -> Azure Mist along the arc
     timers.push(
       window.setTimeout(() => {
         if (disposed) return;
@@ -217,11 +219,14 @@ export function Preloader({
       }, 3420),
     );
 
-    // Phase 4 (3920ms): Hide both text planes completely, then peel the pure curved Dusk Blue wave off the top
+    // Phase 4 (3920ms): Hide both text planes completely, notify homepage reveal,
+    // and peel the pure curved Dusk Blue wave off the top
     timers.push(
       window.setTimeout(() => {
         if (disposed) return;
         root.classList.add("is-peeling");
+        onRevealStartRef.current?.();
+
         const start = performance.now();
         const duration = 640;
 
@@ -244,7 +249,7 @@ export function Preloader({
           }
         };
         waveRaf = requestAnimationFrame(peelOut);
-      }, 3860),
+      }, 3920),
     );
 
     return () => {
@@ -287,7 +292,6 @@ export function Preloader({
         />
       </svg>
 
-      {/* Bottom Azure Mist (#F0FFFF) layer with Dusk Blue (#26538D) ink */}
       <div className="ap-loader-plane ap-loader-plane--light">
         <div className="ap-loader-center">
           <span className="ap-loader-mask">
@@ -304,7 +308,6 @@ export function Preloader({
         </span>
       </div>
 
-      {/* Top Dusk Blue (#26538D) layer clipped to the exact curved SVG wave */}
       <div className="ap-loader-plane ap-loader-plane--dark" aria-hidden="true">
         <div className="ap-loader-center">
           <span className="ap-loader-mask">
