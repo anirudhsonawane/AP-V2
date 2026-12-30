@@ -9,22 +9,90 @@ interface HomeShowcaseProps {
 }
 
 const EYEBROW_TEXT = "AYUSH PHARMA & ENGINEERING©";
+const BADGE_TEXT = "View service";
 const UPPER_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const LOWER_GLYPHS = "abcdefghijklmnopqrstuvwxyz";
 
-function randomUpper(ch: string) {
-  if (ch === " " || ch === "©" || ch === "&") return ch;
-  return UPPER_GLYPHS[Math.floor(Math.random() * UPPER_GLYPHS.length)];
+function randomGlyph(ch: string, forceUpper = false) {
+  if (ch === " " || ch === "©" || ch === "&" || ch === "·" || ch === "-") {
+    return ch;
+  }
+  const isUpper = forceUpper || (ch === ch.toUpperCase() && ch !== ch.toLowerCase());
+  const pool = isUpper ? UPPER_GLYPHS : LOWER_GLYPHS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function startScramble(
+  el: HTMLElement | null,
+  target: string,
+  durationMs: number,
+  reducedMotion: boolean,
+  forceUpper = false,
+): () => void {
+  if (!el) return () => {};
+  if (reducedMotion) {
+    el.textContent = target;
+    return () => {};
+  }
+
+  const thresholds = Array.from(target, (ch) =>
+    ch === " " || ch === "©" || ch === "&" || ch === "·" || ch === "-"
+      ? 0
+      : 0.16 + Math.random() * 0.8,
+  );
+  const current = Array.from(target, (ch) => randomGlyph(ch, forceUpper));
+  const start = performance.now();
+  let lastSwap = 0;
+  let raf = 0;
+
+  el.textContent = current.join("");
+
+  const step = (now: number) => {
+    const p = Math.min(1, (now - start) / durationMs);
+    const shouldSwap = now - lastSwap >= 38;
+    if (shouldSwap) lastSwap = now;
+
+    for (let i = 0; i < target.length; i++) {
+      const ch = target[i];
+      if (
+        ch === " " ||
+        ch === "©" ||
+        ch === "&" ||
+        ch === "·" ||
+        ch === "-" ||
+        p >= thresholds[i]
+      ) {
+        current[i] = ch;
+      } else if (shouldSwap) {
+        current[i] = randomGlyph(ch, forceUpper);
+      }
+    }
+    el.textContent = current.join("");
+    if (p < 1) {
+      raf = requestAnimationFrame(step);
+    } else {
+      el.textContent = target;
+    }
+  };
+
+  raf = requestAnimationFrame(step);
+  return () => cancelAnimationFrame(raf);
 }
 
 export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [pushedIdx, setPushedIdx] = useState<number | null>(null);
+  const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLHeadingElement>(null);
   const eyebrowRef = useRef<HTMLParagraphElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const cursorLayerRef = useRef<HTMLDivElement>(null);
+  const badgeTextRef = useRef<HTMLSpanElement>(null);
+  const titleRefs = useRef<(HTMLHeadingElement | null)[]>([]);
+  const catRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const menuOpenRef = useRef(false);
   const revealedRef = useRef(revealed);
   const scrollTargetRef = useRef(0);
@@ -33,6 +101,8 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const hoverPauseRef = useRef(false);
   const speedMultRef = useRef(1);
   const scrambleFnRef = useRef<(() => void) | null>(null);
+  const pointerTargetRef = useRef({ x: -100, y: -100, visible: false });
+  const pointerPosRef = useRef({ x: -100, y: -100 });
 
   menuOpenRef.current = menuOpen;
   revealedRef.current = revealed;
@@ -68,14 +138,16 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       track.querySelectorAll<HTMLImageElement>(".ap-stair-img"),
     );
 
-    const applyCrop = (idx: number, cropBottomPct: number) => {
+    const applyCrop = (
+      idx: number,
+      cropBottomPct: number,
+    ) => {
       const media = mediaNodes[idx];
       if (!media) return;
       const clipVal = `inset(0px 0px ${cropBottomPct.toFixed(2)}% 0px)`;
       media.style.clipPath = clipVal;
-      (
-        media.style as CSSStyleDeclaration & { webkitClipPath?: string }
-      ).webkitClipPath = clipVal;
+      (media.style as CSSStyleDeclaration & { webkitClipPath?: string }).webkitClipPath =
+        clipVal;
       const caption = captionNodes[idx];
       if (caption && fullMediaH > 0) {
         const visiblePx = fullMediaH * (1 - cropBottomPct / 100);
@@ -92,10 +164,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         mediaNodes[i].style.height = `${fullMediaH}px`;
         if (reducedMotion) {
           const factor = Number(mediaNodes[i].dataset.factor || "0.8");
-          const staticCrop = Math.max(
-            0,
-            Math.min(44, (1 - factor / 0.96) * 100),
-          );
+          const staticCrop = Math.max(0, Math.min(44, (1 - factor / 0.96) * 100));
           applyCrop(i, staticCrop);
         }
       }
@@ -124,8 +193,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging) return;
-      scrollTargetRef.current =
-        dragStartTarget - (event.clientX - dragStartX) * 1.35;
+      scrollTargetRef.current = dragStartTarget - (event.clientX - dragStartX) * 1.35;
     };
 
     const onPointerUp = () => {
@@ -146,14 +214,10 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
       // Continuous steady right-to-left cruise once the page appears (matches auge-xp.com recording)
       const targetMult = hoverPauseRef.current ? 0.25 : 1;
-      speedMultRef.current +=
-        (targetMult - speedMultRef.current) * (1 - Math.exp(-6 * dt));
+      speedMultRef.current += (targetMult - speedMultRef.current) * (1 - Math.exp(-6 * dt));
 
       if (!reducedMotion && revealedRef.current && !dragging) {
-        const baseSpeed = Math.min(
-          250,
-          Math.max(160, window.innerWidth * 0.185),
-        );
+        const baseSpeed = Math.min(250, Math.max(160, window.innerWidth * 0.185));
         const advance = baseSpeed * speedMultRef.current * dt;
         scrollTargetRef.current += advance;
         scrollCurrentRef.current += advance;
@@ -252,6 +316,95 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     }
   }, [revealed]);
 
+  // Smooth trailing diamond cursor dot + cursor-following badge position (desktop fine pointers)
+  useEffect(() => {
+    const finePointer = window.matchMedia(
+      "(hover: hover) and (pointer: fine)",
+    ).matches;
+    if (!finePointer) return;
+
+    const layer = cursorLayerRef.current;
+    if (!layer) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    let rafId = 0;
+
+    const onMove = (event: PointerEvent) => {
+      if (!pointerTargetRef.current.visible) {
+        pointerPosRef.current.x = event.clientX;
+        pointerPosRef.current.y = event.clientY;
+        pointerTargetRef.current.visible = true;
+        layer.classList.add("is-visible");
+      }
+      pointerTargetRef.current.x = event.clientX;
+      pointerTargetRef.current.y = event.clientY;
+    };
+
+    const onLeaveDoc = () => {
+      pointerTargetRef.current.visible = false;
+      layer.classList.remove("is-visible");
+      hoverPauseRef.current = false;
+      setHoveredCardIdx(null);
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("pointerleave", onLeaveDoc);
+
+    const tickCursor = () => {
+      const target = pointerTargetRef.current;
+      const pos = pointerPosRef.current;
+      const ease = reducedMotion ? 1 : 0.22;
+      pos.x += (target.x - pos.x) * ease;
+      pos.y += (target.y - pos.y) * ease;
+      layer.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
+      rafId = requestAnimationFrame(tickCursor);
+    };
+
+    rafId = requestAnimationFrame(tickCursor);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerleave", onLeaveDoc);
+    };
+  }, []);
+
+  // Scramble floating "View service" badge + hovered card title/category on enter
+  useEffect(() => {
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (hoveredCardIdx === null) {
+      if (badgeTextRef.current) badgeTextRef.current.textContent = BADGE_TEXT;
+      return;
+    }
+
+    const item = SHOWCASE_SERVICES[hoveredCardIdx % SHOWCASE_SERVICES.length];
+    const cancels = [
+      startScramble(badgeTextRef.current, BADGE_TEXT, 480, reducedMotion),
+      startScramble(
+        titleRefs.current[hoveredCardIdx],
+        item.title.toUpperCase(),
+        460,
+        reducedMotion,
+        true,
+      ),
+      startScramble(
+        catRefs.current[hoveredCardIdx],
+        item.category.toUpperCase(),
+        520,
+        reducedMotion,
+        true,
+      ),
+    ];
+
+    return () => cancels.forEach((cancel) => cancel());
+  }, [hoveredCardIdx]);
+
   // Balanced glyph scramble on the right intro eyebrow (on reveal + hover replay)
   useEffect(() => {
     const el = eyebrowRef.current;
@@ -261,45 +414,11 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    let raf = 0;
+    let cancel = () => {};
 
     const runScramble = () => {
-      cancelAnimationFrame(raf);
-      if (reducedMotion) {
-        el.textContent = EYEBROW_TEXT;
-        return;
-      }
-
-      const thresholds = Array.from(EYEBROW_TEXT, (ch) =>
-        ch === " " || ch === "©" || ch === "&" ? 0 : 0.16 + Math.random() * 0.8,
-      );
-      const current = Array.from(EYEBROW_TEXT, (ch) => randomUpper(ch));
-      const start = performance.now();
-      const duration = 1050;
-      let lastSwap = 0;
-
-      const step = (now: number) => {
-        const p = Math.min(1, (now - start) / duration);
-        const shouldSwap = now - lastSwap >= 42;
-        if (shouldSwap) lastSwap = now;
-
-        for (let i = 0; i < EYEBROW_TEXT.length; i++) {
-          const ch = EYEBROW_TEXT[i];
-          if (ch === " " || ch === "©" || ch === "&" || p >= thresholds[i]) {
-            current[i] = ch;
-          } else if (shouldSwap) {
-            current[i] = randomUpper(ch);
-          }
-        }
-        el.textContent = current.join("");
-        if (p < 1) {
-          raf = requestAnimationFrame(step);
-        } else {
-          el.textContent = EYEBROW_TEXT;
-        }
-      };
-
-      raf = requestAnimationFrame(step);
+      cancel();
+      cancel = startScramble(el, EYEBROW_TEXT, 1050, reducedMotion, true);
     };
 
     scrambleFnRef.current = runScramble;
@@ -311,7 +430,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
     runScramble();
     return () => {
-      cancelAnimationFrame(raf);
+      cancel();
       scrambleFnRef.current = null;
     };
   }, [revealed]);
@@ -362,28 +481,46 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           {loopItems.map((item, idx) => (
             <article
               key={`${item.id}-${idx}`}
-              className="ap-stair-card"
+              className={`ap-stair-card ${hoveredCardIdx === idx ? "is-hovered" : ""}`}
               aria-hidden={idx >= SHOWCASE_SERVICES.length}
               onMouseEnter={() => {
                 hoverPauseRef.current = true;
+                setHoveredCardIdx(idx);
               }}
               onMouseLeave={() => {
                 hoverPauseRef.current = false;
+                setHoveredCardIdx((curr) => (curr === idx ? null : curr));
               }}
             >
-              <div className="ap-stair-media" data-factor={item.heightFactor}>
+              <div
+                className="ap-stair-media"
+                data-factor={item.heightFactor}
+              >
                 <img
                   className="ap-stair-img"
                   src={item.image}
                   alt={idx < SHOWCASE_SERVICES.length ? item.alt : ""}
                   draggable={false}
                 />
-                <span className="ap-stair-pill">View service</span>
               </div>
 
               <div className="ap-stair-caption">
-                <h2 className="ap-stair-title">{item.title}</h2>
-                <span className="ap-stair-cat">{item.category}</span>
+                <h2
+                  ref={(el) => {
+                    titleRefs.current[idx] = el;
+                  }}
+                  className="ap-stair-title"
+                >
+                  {item.title}
+                </h2>
+                <span
+                  ref={(el) => {
+                    catRefs.current[idx] = el;
+                  }}
+                  className="ap-stair-cat"
+                >
+                  {item.category}
+                </span>
               </div>
             </article>
           ))}
@@ -424,34 +561,22 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           <p ref={eyebrowRef} className="ap-intro-eyebrow" />
           <p style={{ margin: 0 }}>
             <span className="ap-intro-line-mask">
-              <span
-                className="ap-intro-line"
-                style={{ transitionDelay: "0.08s" }}
-              >
+              <span className="ap-intro-line" style={{ transitionDelay: "0.08s" }}>
                 An ISO 9001:2015 certified CQV &amp; validation
               </span>
             </span>
             <span className="ap-intro-line-mask">
-              <span
-                className="ap-intro-line"
-                style={{ transitionDelay: "0.16s" }}
-              >
+              <span className="ap-intro-line" style={{ transitionDelay: "0.16s" }}>
                 partner delivering airflow visualisation,
               </span>
             </span>
             <span className="ap-intro-line-mask">
-              <span
-                className="ap-intro-line"
-                style={{ transitionDelay: "0.24s" }}
-              >
+              <span className="ap-intro-line" style={{ transitionDelay: "0.24s" }}>
                 media fill, pure steam, HVAC, thermal
               </span>
             </span>
             <span className="ap-intro-line-mask">
-              <span
-                className="ap-intro-line"
-                style={{ transitionDelay: "0.32s" }}
-              >
+              <span className="ap-intro-line" style={{ transitionDelay: "0.32s" }}>
                 mapping &amp; CSV across India since 2012.
               </span>
             </span>
@@ -460,7 +585,10 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       </section>
 
       {/* Bottom-Right Floating Dusk Blue Menu */}
-      <div ref={menuRef} className={`ap-fab-wrap ${menuOpen ? "is-open" : ""}`}>
+      <div
+        ref={menuRef}
+        className={`ap-fab-wrap ${menuOpen ? "is-open" : ""}`}
+      >
         <nav className="ap-fab-card" aria-label="Primary navigation">
           <button
             type="button"
@@ -515,6 +643,18 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
             <span />
           </span>
         </button>
+      </div>
+
+      {/* Cursor-following trailing diamond + expanding "View service" badge */}
+      <div
+        ref={cursorLayerRef}
+        className={`ap-cursor-layer ${hoveredCardIdx !== null ? "is-card-active" : ""}`}
+        aria-hidden="true"
+      >
+        <span className="ap-cursor-dot" />
+        <span className="ap-cursor-badge">
+          <span ref={badgeTextRef}>{BADGE_TEXT}</span>
+        </span>
       </div>
 
       {/* Fixed Minimal Bottom Bar */}

@@ -106,80 +106,122 @@
   transform: scale(1.18);
   transform-origin: center top;
   will-change: transform;
-  transition: filter 0.38s ease;
 }
 
-.ap-stair-card:hover .ap-stair-img {
-  filter: brightness(0.84);
-}
-
-.ap-stair-pill {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  padding: 6px 11px;
-  background: var(--dusk-blue);
-  color: var(--azure-mist);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    opacity 0.24s ease,
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.ap-stair-card:hover .ap-stair-pill {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Title & standard slide cleanly right beneath the live cropped bottom edge on hover */
+/* Left-aligned stacked title & category directly beneath the live cropped bottom edge */
 .ap-stair-caption {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  padding: 9px 12px 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px 0;
   color: var(--dusk-blue);
   opacity: 0;
-  margin-top: -6px;
   will-change: transform, opacity;
-  transition:
-    opacity 0.26s ease,
-    margin-top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.18s ease;
   pointer-events: none;
 }
 
-.ap-stair-card:hover .ap-stair-caption {
+.ap-stair-card.is-hovered .ap-stair-caption {
   opacity: 1;
-  margin-top: 0;
 }
 
 .ap-stair-title {
   margin: 0;
   font-family: "Helvetica Neue", "Arial Narrow", "Inter", Arial, sans-serif;
-  font-size: 0.96rem;
+  font-size: clamp(0.95rem, 1.15vw, 1.12rem);
   font-weight: 800;
-  letter-spacing: -0.02em;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
   text-transform: uppercase;
+  min-height: 1em;
 }
 
 .ap-stair-cat {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--dusk-muted);
   white-space: nowrap;
+  min-height: 1em;
+}
+
+/* === CUSTOM TRAILING DIAMOND DOT + CURSOR-FOLLOWING "VIEW SERVICE" BADGE === */
+.ap-cursor-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 120;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease;
+}
+
+.ap-cursor-layer.is-visible {
+  opacity: 1;
+}
+
+.ap-cursor-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  background: var(--dusk-blue);
+  transform: rotate(45deg) scale(1);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease;
+}
+
+.ap-cursor-layer.is-card-active .ap-cursor-dot {
+  transform: rotate(45deg) scale(0);
+  opacity: 0;
+}
+
+.ap-cursor-badge {
+  position: absolute;
+  top: 16px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  background: var(--dusk-blue);
+  color: var(--azure-mist);
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  border-radius: 0;
+  box-shadow: 0 10px 24px -10px rgba(22, 51, 88, 0.45);
+  transform-origin: left center;
+  transform: scaleX(0) scaleY(0.7);
+  opacity: 0;
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease;
+}
+
+.ap-cursor-layer.is-card-active .ap-cursor-badge {
+  transform: scaleX(1) scaleY(1);
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .ap-cursor-layer {
+    display: none;
+  }
 }
 
 /* === BOTTOM 40%: GIANT WORDMARK + SCRAMBLE INTRO === */
@@ -462,8 +504,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ap-stair-img,
-  .ap-stair-pill,
   .ap-stair-caption,
+  .ap-cursor-layer,
+  .ap-cursor-dot,
+  .ap-cursor-badge,
   .ap-wm-letter,
   .ap-intro-line,
   .ap-fab-card,
