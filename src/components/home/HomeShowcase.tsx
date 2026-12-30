@@ -104,9 +104,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const scrambleFnRef = useRef<(() => void) | null>(null);
   const pointerTargetRef = useRef({ x: -100, y: -100, visible: false });
   const pointerPosRef = useRef({ x: -100, y: -100 });
-  // Smooth per-card bubble zoom level (1.0 rest -> 1.095 hovered) blended cleanly with parallax
-  const cardZoomRef = useRef<number[]>([]);
-  const hoveredIdxRef = useRef<number | null>(null);
+
 
   menuOpenRef.current = menuOpen;
   revealedRef.current = revealed;
@@ -132,9 +130,6 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     let lastTime = performance.now();
 
     let fullMediaH = 0;
-    const cardNodes = Array.from(
-      track.querySelectorAll<HTMLElement>(".ap-stair-card"),
-    );
     const mediaNodes = Array.from(
       track.querySelectorAll<HTMLElement>(".ap-stair-media"),
     );
@@ -144,9 +139,6 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     const imgNodes = Array.from(
       track.querySelectorAll<HTMLImageElement>(".ap-stair-img"),
     );
-
-    // Initialize clean bubble zoom state per card (1 = rest)
-    cardZoomRef.current = cardNodes.map(() => 1);
 
     const applyCrop = (
       idx: number,
@@ -263,12 +255,10 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           wordmarkRef.current.style.transform = `skewX(${wmSkew.toFixed(2)}deg)`;
         }
 
-        // Smooth position-based bottom auto-crop + parallax + clean bubble zoom on hover
+        // Smooth position-based bottom auto-crop + parallax (images stay clean & un-zoomed)
         if (!reducedMotion) {
           const vpW = Math.max(1, window.innerWidth);
           const vpCenter = vpW / 2;
-          const zooms = cardZoomRef.current;
-          const hovered = hoveredIdxRef.current;
 
           for (let i = 0; i < imgNodes.length; i++) {
             const img = imgNodes[i];
@@ -279,16 +269,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
             const cardCenter = rect.left + rect.width / 2;
             const norm = (cardCenter - vpCenter) / vpW;
             const shiftPct = Math.max(-8, Math.min(8, norm * -11));
-
-            // Smooth noticeable bubble zoom on the hovered image blended cleanly with parallax
-            const targetZoom = hovered === i ? 1.12 : 1;
-            const prevZoom = zooms[i] ?? 1;
-            const nextZoom =
-              prevZoom + (targetZoom - prevZoom) * (1 - Math.exp(-8.5 * dt));
-            zooms[i] = nextZoom;
-
-            const finalScale = 1.18 * nextZoom;
-            img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(${finalScale.toFixed(4)})`;
+            img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(1.18)`;
 
             // Smooth continuous diagonal staircase cut from first pixel entering to last pixel exiting
             const halfCard = rect.width / 2;
@@ -375,7 +356,6 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       pointerTargetRef.current.visible = false;
       setCursorVisible(false);
       hoverPauseRef.current = false;
-      hoveredIdxRef.current = null;
       layer.dataset.onDark = "false";
       if (lastCardIdx !== null) {
         lastCardIdx = null;
@@ -411,19 +391,16 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           const resolved = Number.isFinite(nextIdx) && nextIdx >= 0 ? nextIdx : null;
           if (resolved !== lastCardIdx) {
             lastCardIdx = resolved;
-            hoveredIdxRef.current = resolved;
             hoverPauseRef.current = resolved !== null;
             setHoveredCardIdx(resolved);
           }
         } else if (lastCardIdx !== null) {
           lastCardIdx = null;
-          hoveredIdxRef.current = null;
           hoverPauseRef.current = false;
           setHoveredCardIdx(null);
         }
       } else if (lastCardIdx !== null) {
         lastCardIdx = null;
-        hoveredIdxRef.current = null;
         hoverPauseRef.current = false;
         setHoveredCardIdx(null);
       }

@@ -75,7 +75,6 @@
 
 .ap-stair-card {
   position: relative;
-  z-index: 1;
   /* Exactly 3 full cards (or 2 full + 2 edge peeks = 4 max) at any scroll offset */
   flex: 0 0 33.3333vw;
   min-width: 0;
@@ -84,16 +83,6 @@
   user-select: none;
   cursor: default;
   overflow: visible;
-  transform-origin: center top;
-  transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
-  will-change: transform;
-}
-
-/* Simple elastic bubble pop on hover (zooms card gently forward over neighbors) */
-.ap-stair-card.is-hovered {
-  z-index: 10;
-  transform: scale(1.045);
-  filter: drop-shadow(0 20px 36px rgba(22, 51, 88, 0.26));
 }
 
 .ap-stair-media {
@@ -269,11 +258,12 @@
   cursor: default;
 }
 
-/* Interactive glyph-push letters matching auge-xp.com AUGE hover */
+/* Elastic bubble zoom on bottom wordmark letters */
 .ap-wm-letter {
   display: inline-block;
+  transform-origin: center bottom;
   transition:
-    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
     color 0.2s ease;
 }
 
@@ -282,7 +272,7 @@
   font-style: italic;
   font-weight: 400;
   letter-spacing: -0.02em;
-  transform: translateY(-4%) scale(1.04);
+  transform: translateY(-7%) scale(1.16);
   color: #163d6e;
 }
 
@@ -295,11 +285,22 @@
   margin: 0 0.08em 0.08em;
   align-self: flex-end;
   flex: 0 0 auto;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ap-wm-diamond:hover {
+  transform: rotate(45deg) scale(1.38);
 }
 
 .ap-intro {
   max-width: 345px;
   padding-bottom: 4px;
+  transform-origin: left center;
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ap-intro:hover {
+  transform: scale(1.06);
 }
 
 .ap-intro-eyebrow {
@@ -422,12 +423,14 @@
   display: grid;
   place-items: center;
   box-shadow: 0 12px 26px -10px rgba(38, 83, 141, 0.54);
-  transition: transform 0.2s ease, background-color 0.2s ease;
+  transition:
+    transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease;
 }
 
 .ap-fab-btn:hover {
   background: var(--dusk-blue-hover);
-  transform: scale(1.05);
+  transform: scale(1.16);
 }
 
 .ap-fab-lines {
@@ -486,13 +489,17 @@
 }
 
 .ap-bottom-bar a {
+  display: inline-block;
   color: inherit;
   text-decoration: none;
-  transition: opacity 0.2s ease;
+  transition:
+    transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s ease;
 }
 
 .ap-bottom-bar a:hover {
-  opacity: 0.6;
+  opacity: 0.72;
+  transform: scale(1.14);
 }
 
 .ap-bar-group {
@@ -521,16 +528,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ap-stair-card,
   .ap-stair-img,
   .ap-stair-caption,
   .ap-cursor-layer,
   .ap-cursor-dot,
   .ap-cursor-badge,
   .ap-wm-letter,
+  .ap-wm-diamond,
+  .ap-intro,
   .ap-intro-line,
   .ap-fab-card,
-  .ap-fab-lines span {
+  .ap-fab-btn,
+  .ap-fab-lines span,
+  .ap-bottom-bar a {
     transition: none;
   }
 }
