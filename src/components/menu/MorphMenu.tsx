@@ -20,8 +20,8 @@ const ITEMS: {
 ];
 
 /**
- * Single morphing Dusk Blue menu box with sliding Azure Mist highlight pill
- * and glyph-scramble link hover (matches auge-xp.com 11:15 PM reference).
+ * Single morphing Dusk Blue menu box with per-link left-to-right slide-in
+ * Azure Mist fill wipe and glyph-scramble hover.
  */
 export function MorphMenu({
   isOpen,
@@ -31,18 +31,14 @@ export function MorphMenu({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const menuRef = useRef<HTMLDivElement>(null);
-  const groupRef = useRef<HTMLDivElement>(null);
-  const pillRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const closeTimerRef = useRef<number | null>(null);
   const cancelScrambleRef = useRef<() => void>(() => {});
-  const pillMountedRef = useRef(false);
 
   // Clear highlight & restore labels whenever menu closes
   useEffect(() => {
     if (!isOpen) {
       setHoveredIdx(null);
-      pillMountedRef.current = false;
       cancelScrambleRef.current();
       cancelScrambleRef.current = () => {};
       ITEMS.forEach((item, i) => {
@@ -52,48 +48,7 @@ export function MorphMenu({
     }
   }, [isOpen]);
 
-  // Move & resize the gliding Azure Mist pill behind the hovered link
-  useEffect(() => {
-    const pill = pillRef.current;
-    const group = groupRef.current;
-    if (!pill || !group) return;
-
-    if (hoveredIdx === null) {
-      pill.classList.remove("is-visible");
-      pillMountedRef.current = false;
-      return;
-    }
-
-    const targetEl = itemRefs.current[hoveredIdx];
-    if (!targetEl) return;
-
-    const padX = 16;
-    const padY = 4;
-    const left = targetEl.offsetLeft - padX;
-    const top = targetEl.offsetTop - padY;
-    const width = targetEl.offsetWidth + padX * 2;
-    const height = targetEl.offsetHeight + padY * 2;
-
-    if (!pillMountedRef.current) {
-      // Snap cleanly into position on first enter, then glide smoothly between items
-      pill.style.transition = "opacity 0.16s ease, transform 0s, width 0s, height 0s";
-      pill.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-      pill.style.width = `${width}px`;
-      pill.style.height = `${height}px`;
-      // Force layout before re-enabling smooth glide transitions
-      void pill.offsetWidth;
-      pill.style.transition = "";
-      pillMountedRef.current = true;
-    } else {
-      pill.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-      pill.style.width = `${width}px`;
-      pill.style.height = `${height}px`;
-    }
-
-    pill.classList.add("is-visible");
-  }, [hoveredIdx]);
-
-  // Scramble hovered link text (matches 00:03 "Reqoz" -> "About" & 00:05 "Mofks" -> "Works")
+  // Scramble hovered link text in sync with the slide-in fill wipe
   useEffect(() => {
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -187,43 +142,49 @@ export function MorphMenu({
         aria-hidden={!isOpen}
       >
         <div
-          ref={groupRef}
           className="ap-morph-group"
           onPointerLeave={() => setHoveredIdx(null)}
         >
-          {/* Gliding Azure Mist highlight pill that morphs between hovered links */}
-          <span ref={pillRef} className="ap-morph-pill" aria-hidden="true" />
-
           {ITEMS.map((item, idx) =>
             item.href ? (
               <a
                 key={item.id}
-                ref={(el) => {
-                  itemRefs.current[idx] = el;
-                }}
                 href={item.href}
                 className={`ap-morph-link ${hoveredIdx === idx ? "is-active" : ""}`}
                 tabIndex={isOpen ? 0 : -1}
                 onPointerEnter={() => setHoveredIdx(idx)}
                 onFocus={() => setHoveredIdx(idx)}
+                onBlur={() => setHoveredIdx((curr) => (curr === idx ? null : curr))}
                 onClick={() => handleLinkClick(item.id)}
               >
-                {item.label}
+                <span
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
+                  className="ap-morph-label"
+                >
+                  {item.label}
+                </span>
               </a>
             ) : (
               <button
                 key={item.id}
-                ref={(el) => {
-                  itemRefs.current[idx] = el;
-                }}
                 type="button"
                 className={`ap-morph-link ${hoveredIdx === idx ? "is-active" : ""}`}
                 tabIndex={isOpen ? 0 : -1}
                 onPointerEnter={() => setHoveredIdx(idx)}
                 onFocus={() => setHoveredIdx(idx)}
+                onBlur={() => setHoveredIdx((curr) => (curr === idx ? null : curr))}
                 onClick={() => handleLinkClick(item.id)}
               >
-                {item.label}
+                <span
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
+                  className="ap-morph-label"
+                >
+                  {item.label}
+                </span>
               </button>
             ),
           )}

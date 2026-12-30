@@ -1,6 +1,6 @@
 /* =========================================
    AP-V2 — SINGLE MORPHING MENU BOX
-   Sliding Azure Mist highlight pill + scramble
+   Per-link slide-in Azure Mist fill wipe + scramble
    Standalone module (outside /home)
 ========================================= */
 
@@ -43,7 +43,7 @@
   bottom: 0;
   width: 264px;
   height: 212px;
-  padding: 20px 30px;
+  padding: 20px 18px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -57,11 +57,10 @@
 
 /* Unified group slides in at once as the box opens (no per-link stagger) */
 .ap-morph-group {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
   opacity: 0;
   transform: translateX(18px);
   transition:
@@ -77,34 +76,13 @@
     transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
 }
 
-/* Gliding Azure Mist highlight rectangle behind hovered link (00:02–00:06 ref) */
-.ap-morph-pill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  background: var(--azure-mist);
-  border-radius: 3px;
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform, width, height, opacity;
-  transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.16s ease;
-}
-
-.ap-morph-pill.is-visible {
-  opacity: 1;
-}
-
 .ap-morph-link {
   position: relative;
-  z-index: 1;
   display: block;
+  overflow: hidden;
   border: 0;
-  padding: 2px 0;
+  border-radius: 3px;
+  padding: 4px 16px;
   background: transparent;
   color: var(--azure-mist);
   text-decoration: none;
@@ -116,11 +94,35 @@
   line-height: 1.16;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.14s ease;
+  transition: color 0.18s ease;
+}
+
+/* Left-to-right slide-in Azure Mist fill wipe on hover */
+.ap-morph-link::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--azure-mist);
+  border-radius: 3px;
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+}
+
+.ap-morph-link.is-active::before {
+  transform-origin: left center;
+  transform: scaleX(1);
 }
 
 .ap-morph-link.is-active {
   color: var(--dusk-blue);
+}
+
+.ap-morph-label {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
 }
 
 /* Trigger sits over the closed 68x46 corner; pointer-events disabled while open */
@@ -198,9 +200,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ap-morph-menu,
   .ap-morph-group,
-  .ap-morph-pill,
   .ap-morph-bar,
-  .ap-morph-link {
+  .ap-morph-link,
+  .ap-morph-link::before {
     transition: none;
   }
 }
