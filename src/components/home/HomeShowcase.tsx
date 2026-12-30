@@ -316,7 +316,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     }
   }, [revealed]);
 
-  // Smooth trailing diamond cursor dot + cursor-following badge position (desktop fine pointers)
+  // Smooth trailing diamond cursor dot + live hit-testing against moving cards (works even if cursor is still)
   useEffect(() => {
     const finePointer = window.matchMedia(
       "(hover: hover) and (pointer: fine)",
@@ -331,8 +331,9 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     ).matches;
 
     let rafId = 0;
+    let lastCardIdx: number | null = null;
 
-    const onMove = (event: PointerEvent) => {
+    const onMove = (event: MouseEvent | PointerEvent) => {
       if (!pointerTargetRef.current.visible) {
         pointerPosRef.current.x = event.clientX;
         pointerPosRef.current.y = event.clientY;
@@ -347,10 +348,14 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       pointerTargetRef.current.visible = false;
       layer.classList.remove("is-visible");
       hoverPauseRef.current = false;
-      setHoveredCardIdx(null);
+      if (lastCardIdx !== null) {
+        lastCardIdx = null;
+        setHoveredCardIdx(null);
+      }
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("mousemove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeaveDoc);
 
     const tickCursor = () => {
@@ -360,6 +365,26 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       pos.x += (target.x - pos.x) * ease;
       pos.y += (target.y - pos.y) * ease;
       layer.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
+
+      // Live hit-test the actual visible (un-cropped) image under the cursor each frame
+      if (target.visible && !menuOpenRef.current) {
+        const hit = document.elementFromPoint(target.x, target.y);
+        const mediaEl = hit?.closest<HTMLElement>(".ap-stair-media");
+        const nextIdx = mediaEl
+          ? Number(mediaEl.dataset.cardIdx ?? "-1")
+          : -1;
+        const resolved = Number.isFinite(nextIdx) && nextIdx >= 0 ? nextIdx : null;
+        if (resolved !== lastCardIdx) {
+          lastCardIdx = resolved;
+          hoverPauseRef.current = resolved !== null;
+          setHoveredCardIdx(resolved);
+        }
+      } else if (lastCardIdx !== null) {
+        lastCardIdx = null;
+        hoverPauseRef.current = false;
+        setHoveredCardIdx(null);
+      }
+
       rafId = requestAnimationFrame(tickCursor);
     };
 
@@ -368,6 +393,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("mousemove", onMove);
       document.removeEventListener("pointerleave", onLeaveDoc);
     };
   }, []);
@@ -483,18 +509,11 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
               key={`${item.id}-${idx}`}
               className={`ap-stair-card ${hoveredCardIdx === idx ? "is-hovered" : ""}`}
               aria-hidden={idx >= SHOWCASE_SERVICES.length}
-              onMouseEnter={() => {
-                hoverPauseRef.current = true;
-                setHoveredCardIdx(idx);
-              }}
-              onMouseLeave={() => {
-                hoverPauseRef.current = false;
-                setHoveredCardIdx((curr) => (curr === idx ? null : curr));
-              }}
             >
               <div
                 className="ap-stair-media"
                 data-factor={item.heightFactor}
+                data-card-idx={idx}
               >
                 <img
                   className="ap-stair-img"
