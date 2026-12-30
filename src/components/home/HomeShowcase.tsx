@@ -640,41 +640,32 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           aria-label="Primary navigation"
           aria-hidden={!menuOpen}
         >
-          <button
-            type="button"
-            className="ap-morph-link"
-            tabIndex={menuOpen ? 0 : -1}
-            onClick={() => setMenuOpen(false)}
-          >
-            Services
-          </button>
-          <button
-            type="button"
-            className="ap-morph-link"
-            tabIndex={menuOpen ? 0 : -1}
-            onClick={() => setMenuOpen(false)}
-          >
-            About
-          </button>
-          <a
-            href="mailto:info@ayushpharmaeng.com"
-            className="ap-morph-link"
-            tabIndex={menuOpen ? 0 : -1}
-            onClick={() => setMenuOpen(false)}
-          >
-            Let’s talk
-          </a>
-          <button
-            type="button"
-            className="ap-morph-sub"
-            tabIndex={menuOpen ? 0 : -1}
-            onClick={() => {
-              setMenuOpen(false);
-              onReplayIntro();
-            }}
-          >
-            ↻ Replay intro
-          </button>
+          <div className="ap-morph-group">
+            <button
+              type="button"
+              className="ap-morph-link"
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={() => setMenuOpen(false)}
+            >
+              Services
+            </button>
+            <button
+              type="button"
+              className="ap-morph-link"
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={() => setMenuOpen(false)}
+            >
+              About
+            </button>
+            <a
+              href="mailto:info@ayushpharmaeng.com"
+              className="ap-morph-link"
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={() => setMenuOpen(false)}
+            >
+              Let’s talk
+            </a>
+          </div>
         </nav>
 
         <button

@@ -375,8 +375,8 @@
 }
 
 .ap-morph-menu.is-open {
-  width: 256px;
-  height: 218px;
+  width: 248px;
+  height: 196px;
   border-radius: 6px;
   /* Crisp open speed matching 00:00.333 -> 00:00.667 (~0.32s) */
   transition:
@@ -391,19 +391,39 @@
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 256px;
-  height: 218px;
-  padding: 22px 28px 18px;
+  width: 248px;
+  height: 196px;
+  padding: 20px 28px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-end;
-  gap: 2px;
   pointer-events: none;
 }
 
 .ap-morph-menu.is-open .ap-morph-nav {
   pointer-events: auto;
+}
+
+/* Unified group slides in at once as the box opens (no per-link stagger) */
+.ap-morph-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  opacity: 0;
+  transform: translateX(18px);
+  transition:
+    opacity 0.14s ease,
+    transform 0.2s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.ap-morph-menu.is-open .ap-morph-group {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 0.24s ease 0.08s,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
 }
 
 .ap-morph-link {
@@ -421,71 +441,12 @@
   line-height: 1.24;
   white-space: nowrap;
   cursor: pointer;
-  opacity: 0;
-  transform: translateX(12px);
-  transition:
-    opacity 0.14s ease,
-    transform 0.18s cubic-bezier(0.76, 0, 0.24, 1);
-}
-
-.ap-morph-menu.is-open .ap-morph-link {
-  opacity: 1;
-  transform: translateX(0);
-  transition:
-    opacity 0.22s ease,
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ap-morph-menu.is-open .ap-morph-link:nth-child(1) {
-  transition-delay: 0.11s;
-}
-
-.ap-morph-menu.is-open .ap-morph-link:nth-child(2) {
-  transition-delay: 0.15s;
-}
-
-.ap-morph-menu.is-open .ap-morph-link:nth-child(3) {
-  transition-delay: 0.19s;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ap-morph-link:hover {
   opacity: 0.7;
   transform: translateX(-6px);
-  transition-delay: 0s !important;
-}
-
-.ap-morph-sub {
-  margin-top: 10px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: rgba(240, 255, 255, 0.6);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  cursor: pointer;
-  opacity: 0;
-  transform: translateX(10px);
-  transition:
-    opacity 0.12s ease,
-    transform 0.16s ease,
-    color 0.18s ease;
-}
-
-.ap-morph-menu.is-open .ap-morph-sub {
-  opacity: 1;
-  transform: translateX(0);
-  transition:
-    opacity 0.22s ease 0.23s,
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.23s,
-    color 0.18s ease;
-}
-
-.ap-morph-sub:hover {
-  color: var(--azure-mist);
 }
 
 /* Trigger sits over the closed 68x46 corner; pointer-events disabled while open */
@@ -630,9 +591,9 @@
   .ap-intro,
   .ap-intro-line,
   .ap-morph-menu,
+  .ap-morph-group,
   .ap-morph-bar,
   .ap-morph-link,
-  .ap-morph-sub,
   .ap-bottom-bar a {
     transition: none;
   }
