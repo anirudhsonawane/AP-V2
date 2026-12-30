@@ -110,9 +110,10 @@ export function CustomCursor({
 
       if (target.visible) {
         const hit = document.elementFromPoint(target.x, target.y);
-        layer.dataset.onDark = hit?.closest(darkSurfaceSelector)
-          ? "true"
-          : "false";
+        const onDark =
+          Boolean(hit?.closest(darkSurfaceSelector)) &&
+          !hit?.closest(".ap-morph-link.is-active");
+        layer.dataset.onDark = onDark ? "true" : "false";
 
         if (!suspendedRef.current) {
           const mediaEl = hit?.closest<HTMLElement>(cardSelector);
