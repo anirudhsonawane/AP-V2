@@ -1,6 +1,6 @@
 /* =========================================
    AP-V2 — SINGLE MORPHING MENU BOX
-   Per-link slide-in Azure Mist fill wipe + scramble
+   Dual-layer clip-path color-split wipe + scramble
    Standalone module (outside /home)
 ========================================= */
 
@@ -15,7 +15,7 @@
   background: var(--dusk-blue);
   overflow: hidden;
   box-shadow: 0 14px 32px -12px rgba(22, 51, 88, 0.52);
-  /* Snappy close speed matching reference (~0.28s) */
+  /* Snappy close speed matching reference */
   transition:
     width 0.28s cubic-bezier(0.76, 0, 0.24, 1),
     height 0.28s cubic-bezier(0.76, 0, 0.24, 1),
@@ -28,7 +28,7 @@
   width: 264px;
   height: 212px;
   border-radius: 6px;
-  /* Crisp open speed matching reference (~0.32s) */
+  /* Crisp open speed matching reference */
   transition:
     width 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
     height 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
@@ -36,7 +36,7 @@
     background-color 0.2s ease;
 }
 
-/* Fixed full-size right-aligned nav so the morphing edge slices text crisply */
+/* Fixed full-size right-aligned nav so the morphing box edge reveals/clips letters crisply */
 .ap-morph-nav {
   position: absolute;
   right: 0;
@@ -55,36 +55,33 @@
   pointer-events: auto;
 }
 
-/* Unified group slides in at once as the box opens (no per-link stagger) */
+/* Unified group stays bright & crisp as the box expands; hides cleanly when shrunk to 68x46 */
 .ap-morph-group {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 6px;
   opacity: 0;
-  transform: translateX(18px);
+  transform: translateX(14px);
   transition:
-    opacity 0.14s ease,
-    transform 0.2s cubic-bezier(0.76, 0, 0.24, 1);
+    opacity 0.12s ease 0.12s,
+    transform 0.24s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .ap-morph-menu.is-open .ap-morph-group {
   opacity: 1;
   transform: translateX(0);
   transition:
-    opacity 0.24s ease 0.08s,
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+    opacity 0.08s ease 0.06s,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
 }
 
 .ap-morph-link {
   position: relative;
-  display: block;
-  overflow: hidden;
+  display: inline-block;
   border: 0;
-  border-radius: 3px;
-  padding: 4px 16px;
+  padding: 0;
   background: transparent;
-  color: var(--azure-mist);
   text-decoration: none;
   text-align: right;
   font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
@@ -94,35 +91,39 @@
   line-height: 1.16;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.18s ease;
 }
 
-/* Left-to-right slide-in Azure Mist fill wipe on hover */
-.ap-morph-link::before {
-  content: "";
+/* Base layer: Azure Mist text on Dusk Blue box (stays visible outside wipe edge!) */
+.ap-morph-base {
+  display: block;
+  padding: 5px 16px;
+  color: var(--azure-mist);
+}
+
+/* Overlay layer: Dusk Blue text on solid Azure Mist fill, clipped cleanly left -> right */
+.ap-morph-overlay {
   position: absolute;
   inset: 0;
+  display: block;
+  padding: 5px 16px;
   background: var(--azure-mist);
-  border-radius: 3px;
-  transform-origin: right center;
-  transform: scaleX(0);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 0;
-}
-
-.ap-morph-link.is-active::before {
-  transform-origin: left center;
-  transform: scaleX(1);
-}
-
-.ap-morph-link.is-active {
   color: var(--dusk-blue);
+  border-radius: 3px;
+  pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+  -webkit-clip-path: inset(0 100% 0 0);
+  will-change: clip-path;
+  transition:
+    clip-path 0.26s cubic-bezier(0.76, 0, 0.24, 1),
+    -webkit-clip-path 0.26s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-.ap-morph-label {
-  position: relative;
-  z-index: 1;
-  display: inline-block;
+.ap-morph-link.is-active .ap-morph-overlay {
+  clip-path: inset(0 0% 0 0);
+  -webkit-clip-path: inset(0 0% 0 0);
+  transition:
+    clip-path 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-clip-path 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Trigger sits over the closed 68x46 corner; pointer-events disabled while open */
@@ -161,10 +162,10 @@
   opacity: 1;
 }
 
-/* Opposite-edge staggered redraw on close (top from RIGHT, bottom from LEFT) */
+/* Staggered left -> right redraw on close (matching 00:08.000 -> 00:08.500!) */
 .ap-morph-bar--top {
   top: 0;
-  transform-origin: right center;
+  transform-origin: left center;
   transition:
     transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
     opacity 0.1s ease 0.2s;
@@ -174,8 +175,8 @@
   top: 9px;
   transform-origin: left center;
   transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.27s,
-    opacity 0.1s ease 0.25s;
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.29s,
+    opacity 0.1s ease 0.27s;
 }
 
 /* Instant wipe out right before box expands */
@@ -189,7 +190,7 @@
 }
 
 .ap-morph-menu.is-open .ap-morph-bar--bottom {
-  transform-origin: left center;
+  transform-origin: right center;
   transform: scaleX(0);
   opacity: 0;
   transition:
@@ -201,8 +202,7 @@
   .ap-morph-menu,
   .ap-morph-group,
   .ap-morph-bar,
-  .ap-morph-link,
-  .ap-morph-link::before {
+  .ap-morph-overlay {
     transition: none;
   }
 }

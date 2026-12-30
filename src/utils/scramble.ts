@@ -21,10 +21,15 @@ export function startScramble(
   durationMs: number,
   reducedMotion: boolean,
   forceUpper = false,
+  mirrorEl?: HTMLElement | null,
 ): () => void {
-  if (!el) return () => {};
+  const write = (val: string) => {
+    if (el) el.textContent = val;
+    if (mirrorEl) mirrorEl.textContent = val;
+  };
+  if (!el && !mirrorEl) return () => {};
   if (reducedMotion) {
-    el.textContent = target;
+    write(target);
     return () => {};
   }
 
@@ -38,7 +43,7 @@ export function startScramble(
   let lastSwap = 0;
   let raf = 0;
 
-  el.textContent = current.join("");
+  write(current.join(""));
 
   const step = (now: number) => {
     const p = Math.min(1, (now - start) / durationMs);
@@ -60,11 +65,11 @@ export function startScramble(
         current[i] = randomGlyph(ch, forceUpper);
       }
     }
-    el.textContent = current.join("");
+    write(current.join(""));
     if (p < 1) {
       raf = requestAnimationFrame(step);
     } else {
-      el.textContent = target;
+      write(target);
     }
   };
 

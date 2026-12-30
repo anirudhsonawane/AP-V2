@@ -20,8 +20,8 @@ const ITEMS: {
 ];
 
 /**
- * Single morphing Dusk Blue menu box with per-link left-to-right slide-in
- * Azure Mist fill wipe and glyph-scramble hover.
+ * Single morphing Dusk Blue menu box with exact dual-layer clip-path color-split
+ * slide-in wipe + synced glyph scramble (matches auge-xp.com 11:29 PM reference).
  */
 export function MorphMenu({
   isOpen,
@@ -31,9 +31,18 @@ export function MorphMenu({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const menuRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<(HTMLElement | null)[]>([]);
+  const baseRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const overlayRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const closeTimerRef = useRef<number | null>(null);
   const cancelScrambleRef = useRef<() => void>(() => {});
+
+  const resetLabel = (idx: number) => {
+    const label = ITEMS[idx]?.label ?? "";
+    const base = baseRefs.current[idx];
+    const overlay = overlayRefs.current[idx];
+    if (base) base.textContent = label;
+    if (overlay) overlay.textContent = label;
+  };
 
   // Clear highlight & restore labels whenever menu closes
   useEffect(() => {
@@ -41,14 +50,11 @@ export function MorphMenu({
       setHoveredIdx(null);
       cancelScrambleRef.current();
       cancelScrambleRef.current = () => {};
-      ITEMS.forEach((item, i) => {
-        const el = itemRefs.current[i];
-        if (el) el.textContent = item.label;
-      });
+      ITEMS.forEach((_, i) => resetLabel(i));
     }
   }, [isOpen]);
 
-  // Scramble hovered link text in sync with the slide-in fill wipe
+  // Keep both base (Azure Mist) & overlay (Dusk Blue on Azure Mist wipe) perfectly synced
   useEffect(() => {
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -60,18 +66,23 @@ export function MorphMenu({
     if (hoveredIdx === null) return;
 
     const item = ITEMS[hoveredIdx];
-    const el = itemRefs.current[hoveredIdx];
+    const baseEl = baseRefs.current[hoveredIdx];
+    const overlayEl = overlayRefs.current[hoveredIdx];
+
     cancelScrambleRef.current = startScramble(
-      el,
+      baseEl,
       item.label,
       380,
       reducedMotion,
+      false,
+      overlayEl,
     );
 
+    const activeIdx = hoveredIdx;
     return () => {
       cancelScrambleRef.current();
       cancelScrambleRef.current = () => {};
-      if (el) el.textContent = item.label;
+      resetLabel(activeIdx);
     };
   }, [hoveredIdx]);
 
@@ -112,6 +123,28 @@ export function MorphMenu({
       onNavigate?.(id);
     }
   };
+
+  const renderLabelLayers = (label: string, idx: number) => (
+    <>
+      <span
+        ref={(el) => {
+          baseRefs.current[idx] = el;
+        }}
+        className="ap-morph-base"
+      >
+        {label}
+      </span>
+      <span
+        ref={(el) => {
+          overlayRefs.current[idx] = el;
+        }}
+        className="ap-morph-overlay"
+        aria-hidden="true"
+      >
+        {label}
+      </span>
+    </>
+  );
 
   return (
     <div
@@ -154,17 +187,12 @@ export function MorphMenu({
                 tabIndex={isOpen ? 0 : -1}
                 onPointerEnter={() => setHoveredIdx(idx)}
                 onFocus={() => setHoveredIdx(idx)}
-                onBlur={() => setHoveredIdx((curr) => (curr === idx ? null : curr))}
+                onBlur={() =>
+                  setHoveredIdx((curr) => (curr === idx ? null : curr))
+                }
                 onClick={() => handleLinkClick(item.id)}
               >
-                <span
-                  ref={(el) => {
-                    itemRefs.current[idx] = el;
-                  }}
-                  className="ap-morph-label"
-                >
-                  {item.label}
-                </span>
+                {renderLabelLayers(item.label, idx)}
               </a>
             ) : (
               <button
@@ -174,17 +202,12 @@ export function MorphMenu({
                 tabIndex={isOpen ? 0 : -1}
                 onPointerEnter={() => setHoveredIdx(idx)}
                 onFocus={() => setHoveredIdx(idx)}
-                onBlur={() => setHoveredIdx((curr) => (curr === idx ? null : curr))}
+                onBlur={() =>
+                  setHoveredIdx((curr) => (curr === idx ? null : curr))
+                }
                 onClick={() => handleLinkClick(item.id)}
               >
-                <span
-                  ref={(el) => {
-                    itemRefs.current[idx] = el;
-                  }}
-                  className="ap-morph-label"
-                >
-                  {item.label}
-                </span>
+                {renderLabelLayers(item.label, idx)}
               </button>
             ),
           )}
