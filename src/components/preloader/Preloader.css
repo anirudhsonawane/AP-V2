@@ -1,0 +1,127 @@
+.ap-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: auto;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ap-preloader.is-done {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.ap-preloader-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ap-loader-plane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ap-loader-plane--light {
+  z-index: 2;
+  color: var(--dusk-blue);
+}
+
+.ap-loader-plane--dark {
+  z-index: 3;
+  color: var(--azure-mist);
+  clip-path: url(#apDuskWaveClip);
+  -webkit-clip-path: url(#apDuskWaveClip);
+}
+
+.ap-loader-center {
+  position: relative;
+  text-align: center;
+  padding: 0 1.25rem;
+}
+
+.ap-loader-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.ap-loader-title {
+  display: block;
+  margin: 0;
+  font-family: "Helvetica Neue", "Arial Narrow", Impact, "Inter", Arial, sans-serif;
+  font-size: clamp(3.4rem, 11vw, 7.6rem);
+  font-weight: 900;
+  line-height: 0.86;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  transform: translateY(118%);
+  transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.ap-loader-subtitle {
+  display: block;
+  margin-top: 0.5rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.3rem, 3.2vw, 2.35rem);
+  line-height: 1.18;
+  min-height: 1.25em;
+  transform: translateY(118%);
+  transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.ap-preloader.is-words-in .ap-loader-title,
+.ap-preloader.is-words-in .ap-loader-subtitle {
+  transform: translateY(0%);
+}
+
+.ap-preloader.is-words-in .ap-loader-subtitle {
+  transition-delay: 0.14s;
+}
+
+.ap-preloader.is-exiting .ap-loader-title,
+.ap-preloader.is-exiting .ap-loader-subtitle {
+  transform: translateY(-118%);
+  transition: transform 0.46s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.ap-loader-counter {
+  position: absolute;
+  bottom: clamp(18px, 3vh, 28px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.ap-preloader.is-counter-in .ap-loader-counter {
+  opacity: 1;
+}
+
+.ap-preloader.is-exiting .ap-loader-counter {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-loader-title,
+  .ap-loader-subtitle,
+  .ap-loader-counter {
+    transition: none;
+  }
+}
