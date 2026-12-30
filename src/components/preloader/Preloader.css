@@ -94,7 +94,15 @@
 .ap-preloader.is-exiting .ap-loader-title,
 .ap-preloader.is-exiting .ap-loader-subtitle {
   transform: translateY(-118%);
-  transition: transform 0.46s cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 0.44s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/* Hide the light text layer as soon as Dusk Blue fills 100%,
+   and hide BOTH planes before peeling out so zero ghost marks appear. */
+.ap-preloader.is-peeling-light .ap-loader-plane--light,
+.ap-preloader.is-peeling .ap-loader-plane {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .ap-loader-counter {

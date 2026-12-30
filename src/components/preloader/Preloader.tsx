@@ -137,7 +137,14 @@ export function Preloader({
 
     // Reset initial state cleanly for both initial load and replay
     document.body.style.overflow = "hidden";
-    root.classList.remove("is-done", "is-exiting", "is-words-in", "is-counter-in");
+    root.classList.remove(
+      "is-done",
+      "is-peeling",
+      "is-peeling-light",
+      "is-exiting",
+      "is-words-in",
+      "is-counter-in",
+    );
     stone.setAttribute("opacity", "1");
     stone.setAttribute("d", "M0 0 L1 0 L1 1 Q0.5 1 0 1 Z");
     setWaveD("M0 1 L1 1 L1 1 Q0.5 1 0 1 Z");
@@ -196,6 +203,7 @@ export function Preloader({
           } else {
             setWaveD("M0 0 L1 0 L1 1 Q0.5 1 0 1 Z");
             stone.setAttribute("opacity", "0");
+            root.classList.add("is-peeling-light");
           }
         };
         waveRaf = requestAnimationFrame(sweepIn);
@@ -209,10 +217,11 @@ export function Preloader({
       }, 3420),
     );
 
-    // Phase 4 (3860ms): Matching curved concave Dusk Blue wave peels UP off the top
+    // Phase 4 (3920ms): Hide both text planes completely, then peel the pure curved Dusk Blue wave off the top
     timers.push(
       window.setTimeout(() => {
         if (disposed) return;
+        root.classList.add("is-peeling");
         const start = performance.now();
         const duration = 640;
 
