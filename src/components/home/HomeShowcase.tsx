@@ -104,6 +104,18 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const scrambleFnRef = useRef<(() => void) | null>(null);
   const pointerTargetRef = useRef({ x: -100, y: -100, visible: false });
   const pointerPosRef = useRef({ x: -100, y: -100 });
+  // Elastic rubber-band spring driven by cursor sweep velocity (matches auge-xp.com elastic hover)
+  const springRef = useRef({
+    skew: 0,
+    skewVel: 0,
+    tiltY: 0,
+    tiltYVel: 0,
+    nudgeX: 0,
+    nudgeXVel: 0,
+    targetSkew: 0,
+    targetTiltY: 0,
+    targetNudgeX: 0,
+  });
 
   menuOpenRef.current = menuOpen;
   revealedRef.current = revealed;
@@ -238,19 +250,46 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         let wrapped = scrollCurrentRef.current % halfWidth;
         if (wrapped < 0) wrapped += halfWidth;
 
-        // Straight 90° edges during steady auto-scroll; skew only on entrance / user wheel momentum
+        // Elastic cursor-velocity spring (underdamped Hooke's law for authentic jelly/bubble bounce)
+        const sp = springRef.current;
+        const stiffness = 135;
+        const damping = 11.5;
+
+        // Smoothly decay transient mouse-sweep targets back to 0 so the page springs upright
+        const decay = Math.pow(0.84, dt * 60);
+        sp.targetSkew *= decay;
+        sp.targetTiltY *= decay;
+        sp.targetNudgeX *= decay;
+
+        sp.skewVel += ((sp.targetSkew - sp.skew) * stiffness - sp.skewVel * damping) * dt;
+        sp.skew += sp.skewVel * dt;
+
+        sp.tiltYVel += ((sp.targetTiltY - sp.tiltY) * stiffness - sp.tiltYVel * damping) * dt;
+        sp.tiltY += sp.tiltYVel * dt;
+
+        sp.nudgeXVel +=
+          ((sp.targetNudgeX - sp.nudgeX) * stiffness - sp.nudgeXVel * damping) * dt;
+        sp.nudgeX += sp.nudgeXVel * dt;
+
+        // Straight 90° edges at rest; elastic tilt on wheel momentum OR fast cursor sweep
         const velSkew = reducedMotion
           ? 0
           : Math.max(-7, Math.min(7, diff * -0.024));
-        const totalSkew = velSkew + entranceSkewRef.current * 0.45;
+        const elasticSkew = reducedMotion ? 0 : Math.max(-6.5, Math.min(6.5, sp.skew));
+        const elasticTiltY = reducedMotion ? 0 : Math.max(-1.4, Math.min(1.4, sp.tiltY));
+        const elasticNudgeX = reducedMotion ? 0 : Math.max(-18, Math.min(18, sp.nudgeX));
+        const totalSkew = velSkew + entranceSkewRef.current * 0.45 + elasticSkew;
 
-        track.style.transform = `translate3d(${-wrapped}px, 0, 0) skewX(${totalSkew.toFixed(2)}deg)`;
+        track.style.transform = `translate3d(${(-wrapped + elasticNudgeX).toFixed(2)}px, 0, 0) skewX(${totalSkew.toFixed(2)}deg) skewY(${elasticTiltY.toFixed(2)}deg)`;
 
-        // Subtle counter-skew on giant wordmark matching auge-xp.com entrance & wheel feel
+        // Subtle counter-skew + elastic wobble on giant wordmark
         if (wordmarkRef.current && !reducedMotion) {
           const wmSkew = Math.max(
             -14,
-            Math.min(14, velSkew * 1.45 + entranceSkewRef.current * 1.1),
+            Math.min(
+              14,
+              velSkew * 1.45 + entranceSkewRef.current * 1.1 - elasticSkew * 0.65,
+            ),
           );
           wordmarkRef.current.style.transform = `skewX(${wmSkew.toFixed(2)}deg)`;
         }
@@ -338,13 +377,28 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
     let rafId = 0;
     let lastCardIdx: number | null = null;
+    let prevX: number | null = null;
+    let prevY: number | null = null;
 
     const onMove = (event: MouseEvent | PointerEvent) => {
       if (!pointerTargetRef.current.visible) {
         pointerPosRef.current.x = event.clientX;
         pointerPosRef.current.y = event.clientY;
         pointerTargetRef.current.visible = true;
+        prevX = event.clientX;
+        prevY = event.clientY;
         setCursorVisible(true);
+      } else if (!reducedMotion && prevX !== null && prevY !== null) {
+        const dx = event.clientX - prevX;
+        const dy = event.clientY - prevY;
+        prevX = event.clientX;
+        prevY = event.clientY;
+
+        // Feed cursor sweep velocity into the elastic spring (cards tilt & bounce back!)
+        const sp = springRef.current;
+        sp.targetSkew = Math.max(-6.5, Math.min(6.5, sp.targetSkew + dx * -0.095));
+        sp.targetTiltY = Math.max(-1.3, Math.min(1.3, sp.targetTiltY + dy * 0.018));
+        sp.targetNudgeX = Math.max(-16, Math.min(16, sp.targetNudgeX + dx * 0.22));
       }
       pointerTargetRef.current.x = event.clientX;
       pointerTargetRef.current.y = event.clientY;
@@ -352,8 +406,11 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
     const onLeaveDoc = () => {
       pointerTargetRef.current.visible = false;
+      prevX = null;
+      prevY = null;
       setCursorVisible(false);
       hoverPauseRef.current = false;
+      layer.dataset.onDark = "false";
       if (lastCardIdx !== null) {
         lastCardIdx = null;
         setHoveredCardIdx(null);
@@ -372,18 +429,29 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       pos.y += (target.y - pos.y) * ease;
       layer.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
 
-      // Live hit-test the actual visible (un-cropped) image under the cursor each frame
-      if (target.visible && !menuOpenRef.current) {
+      // Live hit-test visible image (for tag + pause) & dark ink (for crisp Azure Mist dot contrast)
+      if (target.visible) {
         const hit = document.elementFromPoint(target.x, target.y);
-        const mediaEl = hit?.closest<HTMLElement>(".ap-stair-media");
-        const nextIdx = mediaEl
-          ? Number(mediaEl.dataset.cardIdx ?? "-1")
-          : -1;
-        const resolved = Number.isFinite(nextIdx) && nextIdx >= 0 ? nextIdx : null;
-        if (resolved !== lastCardIdx) {
-          lastCardIdx = resolved;
-          hoverPauseRef.current = resolved !== null;
-          setHoveredCardIdx(resolved);
+        const onDarkSurface = Boolean(
+          hit?.closest(".ap-wm-letter, .ap-fab-card, .ap-fab-btn"),
+        );
+        layer.dataset.onDark = onDarkSurface ? "true" : "false";
+
+        if (!menuOpenRef.current) {
+          const mediaEl = hit?.closest<HTMLElement>(".ap-stair-media");
+          const nextIdx = mediaEl
+            ? Number(mediaEl.dataset.cardIdx ?? "-1")
+            : -1;
+          const resolved = Number.isFinite(nextIdx) && nextIdx >= 0 ? nextIdx : null;
+          if (resolved !== lastCardIdx) {
+            lastCardIdx = resolved;
+            hoverPauseRef.current = resolved !== null;
+            setHoveredCardIdx(resolved);
+          }
+        } else if (lastCardIdx !== null) {
+          lastCardIdx = null;
+          hoverPauseRef.current = false;
+          setHoveredCardIdx(null);
         }
       } else if (lastCardIdx !== null) {
         lastCardIdx = null;
