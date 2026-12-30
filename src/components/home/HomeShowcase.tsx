@@ -10,7 +10,7 @@ interface HomeShowcaseProps {
 }
 
 const EYEBROW_TEXT = "AYUSH PHARMA & ENGINEERING©";
-const BADGE_TEXT = "View service";
+const BADGE_TEXT = "View Services";
 const UPPER_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const LOWER_GLYPHS = "abcdefghijklmnopqrstuvwxyz";
 
