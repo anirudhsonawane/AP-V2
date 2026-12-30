@@ -63,12 +63,13 @@
 
 .ap-carousel-track {
   position: absolute;
-  top: 0;
+  top: -36px;
   left: 0;
   display: flex;
   align-items: flex-start;
   gap: 0;
-  height: 100%;
+  height: calc(100% + 36px);
+  padding-top: 36px;
   will-change: transform;
   transform-origin: left top;
 }
@@ -83,6 +84,8 @@
   user-select: none;
   cursor: default;
   overflow: visible;
+  transform-origin: center top;
+  will-change: transform;
 }
 
 .ap-stair-media {
@@ -91,6 +94,8 @@
   overflow: hidden;
   background: #163358;
   cursor: pointer;
+  margin-top: -32px;
+  padding-top: 32px;
   will-change: clip-path;
 }
 

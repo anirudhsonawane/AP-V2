@@ -104,13 +104,10 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const scrambleFnRef = useRef<(() => void) | null>(null);
   const pointerTargetRef = useRef({ x: -100, y: -100, visible: false });
   const pointerPosRef = useRef({ x: -100, y: -100 });
-  // Underdamped elastic jelly spring driven by cursor sweeps & card hover transitions
-  const springRef = useRef({
-    skew: 0,
-    skewVel: 0,
-    nudgeX: 0,
-    nudgeXVel: 0,
-  });
+  // Independent per-card elastic spring array (matches auge-xp.com 9:58 PM cloth-wave tilt!)
+  const cardSpringsRef = useRef<
+    { sx: number; sxv: number; sy: number; syv: number }[]
+  >([]);
   const lastMoveDxRef = useRef(1);
 
   menuOpenRef.current = menuOpen;
@@ -137,6 +134,9 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     let lastTime = performance.now();
 
     let fullMediaH = 0;
+    const cardNodes = Array.from(
+      track.querySelectorAll<HTMLElement>(".ap-stair-card"),
+    );
     const mediaNodes = Array.from(
       track.querySelectorAll<HTMLElement>(".ap-stair-media"),
     );
@@ -146,6 +146,14 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     const imgNodes = Array.from(
       track.querySelectorAll<HTMLImageElement>(".ap-stair-img"),
     );
+
+    // Initialize one independent spring per card (synced cleanly on mount)
+    cardSpringsRef.current = cardNodes.map(() => ({
+      sx: 0,
+      sxv: 0,
+      sy: 0,
+      syv: 0,
+    }));
 
     const applyCrop = (
       idx: number,
@@ -167,8 +175,8 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     const measure = () => {
       halfWidth = track.scrollWidth / 2;
       const bandH = viewport.clientHeight;
-      // Keep every card image at one fixed full height so bottom cropping never squishes or shifts the photo
-      fullMediaH = Math.max(220, Math.round(bandH * 0.96));
+      // Keep every card image at one fixed full height (+32px top overscan so skewY never exposes top gaps)
+      fullMediaH = Math.max(252, Math.round(bandH * 0.96) + 32);
       for (let i = 0; i < mediaNodes.length; i++) {
         mediaNodes[i].style.height = `${fullMediaH}px`;
         if (reducedMotion) {
@@ -246,65 +254,36 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         let wrapped = scrollCurrentRef.current % halfWidth;
         if (wrapped < 0) wrapped += halfWidth;
 
-        // Dramatic underdamped elastic jelly spring (zeta ~0.29 -> 2-3 juicy visible bounces!)
-        // Pure skewX + horizontal rubber nudge; NO skewY so top edge stays razor-straight flush at y=0
-        const sp = springRef.current;
-        const stiffness = 155;
-        const damping = 7.2;
-
-        sp.skewVel += (-sp.skew * stiffness - sp.skewVel * damping) * dt;
-        sp.skew += sp.skewVel * dt;
-        if (sp.skew > 12) {
-          sp.skew = 12;
-          sp.skewVel *= -0.35;
-        } else if (sp.skew < -12) {
-          sp.skew = -12;
-          sp.skewVel *= -0.35;
-        }
-
-        sp.nudgeXVel += (-sp.nudgeX * stiffness - sp.nudgeXVel * damping) * dt;
-        sp.nudgeX += sp.nudgeXVel * dt;
-        if (sp.nudgeX > 28) {
-          sp.nudgeX = 28;
-          sp.nudgeXVel *= -0.35;
-        } else if (sp.nudgeX < -28) {
-          sp.nudgeX = -28;
-          sp.nudgeXVel *= -0.35;
-        }
-
-        // Straight 90° edges at rest; bold elastic whip on mouse sweep, card hover, or wheel momentum
+        // Gentle wheel-only momentum skew on the track; individual card cloth-wave runs below
         const velSkew = reducedMotion
           ? 0
-          : Math.max(-8, Math.min(8, diff * -0.028));
-        const elasticSkew = reducedMotion ? 0 : sp.skew;
-        const elasticNudgeX = reducedMotion ? 0 : sp.nudgeX;
-        const totalSkew = velSkew + entranceSkewRef.current * 0.45 + elasticSkew;
-        const stretchX = reducedMotion
-          ? 1
-          : 1 + Math.min(0.032, Math.abs(totalSkew) * 0.0026);
+          : Math.max(-7, Math.min(7, diff * -0.024));
+        const totalSkew = velSkew + entranceSkewRef.current * 0.45;
 
-        track.style.transform = `translate3d(${(-wrapped + elasticNudgeX).toFixed(2)}px, 0, 0) skewX(${totalSkew.toFixed(2)}deg) scaleX(${stretchX.toFixed(4)})`;
+        track.style.transform = `translate3d(${-wrapped}px, 0, 0) skewX(${totalSkew.toFixed(2)}deg)`;
 
-        // Counter-skew on giant wordmark so the whole layout flexes together cleanly
+        // Keep wordmark grounded with subtle wheel/entrance momentum only (matches 9:58 PM video)
         if (wordmarkRef.current && !reducedMotion) {
           const wmSkew = Math.max(
             -14,
-            Math.min(
-              14,
-              velSkew * 1.45 + entranceSkewRef.current * 1.1 - elasticSkew * 0.45,
-            ),
+            Math.min(14, velSkew * 1.35 + entranceSkewRef.current * 1.0),
           );
           wordmarkRef.current.style.transform = `skewX(${wmSkew.toFixed(2)}deg)`;
         }
 
-        // Position-based bottom auto-crop (tall on right, steadily cuts UP toward left) + inner parallax
+        // Per-card independent elastic cloth-wave (creates out-of-phase \ / \ tilt + diagonal edges!)
         if (!reducedMotion) {
           const vpW = Math.max(1, window.innerWidth);
           const vpCenter = vpW / 2;
+          const springs = cardSpringsRef.current;
+
           for (let i = 0; i < imgNodes.length; i++) {
             const img = imgNodes[i];
-            const rect = img.parentElement?.getBoundingClientRect();
-            if (!rect) continue;
+            const media = mediaNodes[i];
+            const card = cardNodes[i];
+            const rect = media?.getBoundingClientRect();
+            if (!rect || !card) continue;
+
             const cardCenter = rect.left + rect.width / 2;
             const norm = (cardCenter - vpCenter) / vpW;
             const shiftPct = Math.max(-8, Math.min(8, norm * -11));
@@ -320,6 +299,39 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
             const eased = 0.65 * u + 0.35 * u * u;
             const cropBottomPct = (1 - eased) * 46;
             applyCrop(i, cropBottomPct);
+
+            // Slightly varied natural frequency per card so neighbors rebound \ / \ out of phase
+            const sp = springs[i];
+            if (sp) {
+              const k = 120 + (i % 4) * 24;
+              const damp = 7.4 + (i % 3) * 0.9;
+
+              sp.sxv += (-sp.sx * k - sp.sxv * damp) * dt;
+              sp.sx += sp.sxv * dt;
+              if (sp.sx > 9) {
+                sp.sx = 9;
+                sp.sxv *= -0.35;
+              } else if (sp.sx < -9) {
+                sp.sx = -9;
+                sp.sxv *= -0.35;
+              }
+
+              sp.syv += (-sp.sy * (k * 0.9) - sp.syv * damp) * dt;
+              sp.sy += sp.syv * dt;
+              if (sp.sy > 4.2) {
+                sp.sy = 4.2;
+                sp.syv *= -0.35;
+              } else if (sp.sy < -4.2) {
+                sp.sy = -4.2;
+                sp.syv *= -0.35;
+              }
+
+              const active =
+                Math.abs(sp.sx) > 0.02 || Math.abs(sp.sy) > 0.02;
+              card.style.transform = active
+                ? `skewX(${sp.sx.toFixed(2)}deg) skewY(${sp.sy.toFixed(2)}deg)`
+                : "none";
+            }
           }
         }
       }
@@ -381,6 +393,41 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     let rafId = 0;
     let lastCardIdx: number | null = null;
     let prevX: number | null = null;
+    let prevY: number | null = null;
+
+    const impulseCards = (
+      cursorX: number,
+      dx: number,
+      dy: number,
+    ) => {
+      const track = trackRef.current;
+      const springs = cardSpringsRef.current;
+      if (!track || springs.length === 0) return;
+
+      const cards = track.querySelectorAll<HTMLElement>(".ap-stair-card");
+      const vpW = Math.max(1, window.innerWidth);
+      const speed = Math.min(90, Math.hypot(dx, dy));
+      if (speed < 1.5) return;
+
+      for (let i = 0; i < cards.length; i++) {
+        const sp = springs[i];
+        if (!sp) continue;
+        const rect = cards[i].getBoundingClientRect();
+        if (rect.right < -200 || rect.left > vpW + 200) continue;
+
+        const cardCenter = rect.left + rect.width / 2;
+        const dist = (cardCenter - cursorX) / vpW;
+        // Proximity ripple + alternating sign phase so neighboring cards fan \ / \ like cloth!
+        const proximity = Math.exp(-dist * dist * 2.8);
+        const phase = i % 2 === 0 ? 1 : -0.78;
+        const skewImpulseX = (dx * -1.45) * (0.45 + proximity * 0.95);
+        const skewImpulseY =
+          (dx * 0.62 * phase + dy * 0.45) * (0.4 + proximity * 0.95);
+
+        sp.sxv = Math.max(-130, Math.min(130, sp.sxv + skewImpulseX));
+        sp.syv = Math.max(-72, Math.min(72, sp.syv + skewImpulseY));
+      }
+    };
 
     const onMove = (event: MouseEvent | PointerEvent) => {
       if (!pointerTargetRef.current.visible) {
@@ -388,16 +435,15 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         pointerPosRef.current.y = event.clientY;
         pointerTargetRef.current.visible = true;
         prevX = event.clientX;
+        prevY = event.clientY;
         setCursorVisible(true);
-      } else if (!reducedMotion && prevX !== null) {
+      } else if (!reducedMotion && prevX !== null && prevY !== null) {
         const dx = event.clientX - prevX;
+        const dy = event.clientY - prevY;
         prevX = event.clientX;
+        prevY = event.clientY;
         if (Math.abs(dx) > 0.5) lastMoveDxRef.current = dx;
-
-        // Strong velocity impulse directly into the jelly spring so sweeps visibly whip the carousel
-        const sp = springRef.current;
-        sp.skewVel = Math.max(-145, Math.min(145, sp.skewVel + dx * -3.4));
-        sp.nudgeXVel = Math.max(-280, Math.min(280, sp.nudgeXVel + dx * 6.5));
+        impulseCards(event.clientX, dx, dy);
       }
       pointerTargetRef.current.x = event.clientX;
       pointerTargetRef.current.y = event.clientY;
@@ -406,6 +452,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     const onLeaveDoc = () => {
       pointerTargetRef.current.visible = false;
       prevX = null;
+      prevY = null;
       setCursorVisible(false);
       hoverPauseRef.current = false;
       layer.dataset.onDark = "false";
@@ -427,7 +474,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       pos.y += (target.y - pos.y) * ease;
       layer.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
 
-      // Live hit-test visible image (for tag + pause + elastic pop) & dark ink (for crisp Azure Mist dot)
+      // Live hit-test visible image (for tag + pause) & dark ink (for crisp Azure Mist dot)
       if (target.visible) {
         const hit = document.elementFromPoint(target.x, target.y);
         const onDarkSurface = Boolean(
@@ -443,16 +490,12 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           const resolved = Number.isFinite(nextIdx) && nextIdx >= 0 ? nextIdx : null;
           if (resolved !== lastCardIdx) {
             if (resolved !== null && !reducedMotion) {
-              // Crisp jelly pop even on a gentle hover onto any card
               const dir = lastMoveDxRef.current >= 0 ? 1 : -1;
-              springRef.current.skewVel = Math.max(
-                -145,
-                Math.min(145, springRef.current.skewVel + dir * -56),
-              );
-              springRef.current.nudgeXVel = Math.max(
-                -280,
-                Math.min(280, springRef.current.nudgeXVel + dir * 130),
-              );
+              const sp = cardSpringsRef.current[resolved];
+              if (sp) {
+                sp.sxv = Math.max(-130, Math.min(130, sp.sxv + dir * -42));
+                sp.syv = Math.max(-72, Math.min(72, sp.syv + dir * 24));
+              }
             }
             lastCardIdx = resolved;
             hoverPauseRef.current = resolved !== null;
