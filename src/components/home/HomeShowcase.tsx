@@ -67,7 +67,6 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     const imgNodes = Array.from(
       track.querySelectorAll<HTMLImageElement>(".ap-stair-img"),
     );
-    const uniqueCount = SHOWCASE_SERVICES.length;
 
     const applyCrop = (
       idx: number,
@@ -90,12 +89,12 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       halfWidth = track.scrollWidth / 2;
       const bandH = viewport.clientHeight;
       // Keep every card image at one fixed full height so bottom cropping never squishes or shifts the photo
-      fullMediaH = Math.max(220, Math.round(bandH * 0.94));
+      fullMediaH = Math.max(220, Math.round(bandH * 0.96));
       for (let i = 0; i < mediaNodes.length; i++) {
         mediaNodes[i].style.height = `${fullMediaH}px`;
         if (reducedMotion) {
           const factor = Number(mediaNodes[i].dataset.factor || "0.8");
-          const staticCrop = Math.max(0, Math.min(44, (1 - factor / 0.94) * 100));
+          const staticCrop = Math.max(0, Math.min(44, (1 - factor / 0.96) * 100));
           applyCrop(i, staticCrop);
         }
       }
@@ -180,28 +179,25 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           wordmarkRef.current.style.transform = `skewX(${wmSkew.toFixed(2)}deg)`;
         }
 
-        // Dynamic bottom auto-crop cutting wave + inner horizontal image parallax
+        // Position-based bottom auto-crop (tall on right, steadily cuts UP toward left) + inner parallax
         if (!reducedMotion) {
-          const vpCenter = window.innerWidth / 2;
-          const tSec = now / 1000;
+          const vpW = Math.max(1, window.innerWidth);
+          const vpCenter = vpW / 2;
           for (let i = 0; i < imgNodes.length; i++) {
             const img = imgNodes[i];
             const rect = img.parentElement?.getBoundingClientRect();
             if (!rect) continue;
             const cardCenter = rect.left + rect.width / 2;
-            const norm = (cardCenter - vpCenter) / Math.max(1, window.innerWidth);
+            const norm = (cardCenter - vpCenter) / vpW;
             const shiftPct = Math.max(-8, Math.min(8, norm * -11));
             img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(1.18)`;
 
-            // Phase tied to base service index so loop copies match seamlessly at wrap
-            const baseIdx = i % uniqueCount;
-            const phase = baseIdx * 1.95;
-            const wave =
-              0.5 +
-              0.34 * Math.sin(tSec * 1.65 + phase) +
-              0.16 * Math.sin(tSec * 0.72 + phase * 1.4 + baseIdx * 0.6);
-            const clamped = Math.max(0, Math.min(1, wave));
-            const cropBottomPct = 2 + clamped * 38; // slices cleanly 2%..40% from the bottom
+            // Exact auge-xp.com diagonal staircase cut:
+            // u = 1.0 (entering right edge) -> full height (0% bottom crop)
+            // u = 0.0 (exiting left edge)   -> cropped shorter (~45% cut from bottom)
+            const u = Math.max(0, Math.min(1, cardCenter / vpW));
+            const eased = 0.55 * u + 0.45 * u * u;
+            const cropBottomPct = (1 - eased) * 45;
             applyCrop(i, cropBottomPct);
           }
         }
