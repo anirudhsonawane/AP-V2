@@ -88,15 +88,21 @@
   width: 100%;
   overflow: hidden;
   background: #163358;
+  will-change: clip-path;
 }
 
 .ap-stair-img {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 22%;
   display: block;
   pointer-events: none;
   transform: scale(1.18);
+  transform-origin: center top;
   will-change: transform;
   transition: filter 0.38s ease;
 }
@@ -129,8 +135,12 @@
   transform: translateY(0);
 }
 
-/* Title & standard slide cleanly right beneath the photo on hover */
+/* Title & standard slide cleanly right beneath the live cropped bottom edge on hover */
 .ap-stair-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -138,16 +148,17 @@
   padding: 9px 12px 0;
   color: var(--dusk-blue);
   opacity: 0;
-  transform: translateY(-6px);
+  margin-top: -6px;
+  will-change: transform, opacity;
   transition:
     opacity 0.26s ease,
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    margin-top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
 .ap-stair-card:hover .ap-stair-caption {
   opacity: 1;
-  transform: translateY(0);
+  margin-top: 0;
 }
 
 .ap-stair-title {
