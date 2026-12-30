@@ -26,16 +26,21 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const eyebrowRef = useRef<HTMLParagraphElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuOpenRef = useRef(false);
+  const revealedRef = useRef(revealed);
   const scrollTargetRef = useRef(0);
   const scrollCurrentRef = useRef(0);
   const entranceSkewRef = useRef(0);
+  const hoverPauseRef = useRef(false);
+  const speedMultRef = useRef(1);
+  const scrambleFnRef = useRef<(() => void) | null>(null);
 
   menuOpenRef.current = menuOpen;
+  revealedRef.current = revealed;
 
   // Double the 7 services for seamless infinite horizontal looping
   const loopItems = [...SHOWCASE_SERVICES, ...SHOWCASE_SERVICES];
 
-  // Infinite wheel/drag horizontal staircase carousel with velocity skew & inner parallax
+  // Infinite continuous auto-scrolling staircase carousel + wheel/drag momentum skew & inner parallax
   useEffect(() => {
     const viewport = carouselRef.current;
     const track = trackRef.current;
@@ -50,11 +55,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     let dragStartX = 0;
     let dragStartTarget = 0;
     let rafId = 0;
-
-    if (!reducedMotion && scrollTargetRef.current === 0 && scrollCurrentRef.current === 0) {
-      scrollTargetRef.current = 320;
-      scrollCurrentRef.current = 320;
-    }
+    let lastTime = performance.now();
 
     const measure = () => {
       halfWidth = track.scrollWidth / 2;
@@ -105,17 +106,33 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       track.querySelectorAll<HTMLImageElement>(".ap-stair-img"),
     );
 
-    const tick = () => {
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+
       if (halfWidth === 0) measure();
 
+      // Continuous steady right-to-left cruise once the page appears (matches auge-xp.com recording)
+      const targetMult = hoverPauseRef.current ? 0.25 : 1;
+      speedMultRef.current += (targetMult - speedMultRef.current) * (1 - Math.exp(-6 * dt));
+
+      if (!reducedMotion && revealedRef.current && !dragging) {
+        const baseSpeed = Math.min(155, Math.max(95, window.innerWidth * 0.115));
+        const advance = baseSpeed * speedMultRef.current * dt;
+        scrollTargetRef.current += advance;
+        scrollCurrentRef.current += advance;
+      }
+
       const diff = scrollTargetRef.current - scrollCurrentRef.current;
-      scrollCurrentRef.current += reducedMotion ? diff : diff * 0.085;
-      entranceSkewRef.current *= 0.9;
+      const lerp = reducedMotion ? 1 : 1 - Math.exp(-5.4 * dt);
+      scrollCurrentRef.current += diff * lerp;
+      entranceSkewRef.current *= Math.pow(0.9, dt * 60);
 
       if (halfWidth > 0) {
         let wrapped = scrollCurrentRef.current % halfWidth;
         if (wrapped < 0) wrapped += halfWidth;
 
+        // Straight 90° edges during steady auto-scroll; skew only on entrance / user wheel momentum
         const velSkew = reducedMotion
           ? 0
           : Math.max(-7, Math.min(7, diff * -0.024));
@@ -123,7 +140,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
         track.style.transform = `translate3d(${-wrapped}px, 0, 0) skewX(${totalSkew.toFixed(2)}deg)`;
 
-        // Subtle counter-skew on giant wordmark matching auge-xp.com momentum feel
+        // Subtle counter-skew on giant wordmark matching auge-xp.com entrance & wheel feel
         if (wordmarkRef.current && !reducedMotion) {
           const wmSkew = Math.max(
             -14,
@@ -163,7 +180,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     };
   }, []);
 
-  // Kick entrance momentum when preloader peels off (and reset cleanly on replay)
+  // Kick forward right-to-left momentum skew when preloader peels off (and reset cleanly on replay)
   useEffect(() => {
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -177,66 +194,78 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     }
 
     if (revealed) {
-      scrollTargetRef.current = 0;
+      scrollCurrentRef.current = 0;
+      scrollTargetRef.current = 260;
       entranceSkewRef.current = -11;
     } else {
-      scrollTargetRef.current = 320;
-      scrollCurrentRef.current = 320;
+      scrollTargetRef.current = 0;
+      scrollCurrentRef.current = 0;
       entranceSkewRef.current = 0;
     }
   }, [revealed]);
 
-  // Balanced glyph scramble on the right intro eyebrow upon preloader reveal
+  // Balanced glyph scramble on the right intro eyebrow (on reveal + hover replay)
   useEffect(() => {
     const el = eyebrowRef.current;
     if (!el) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    let raf = 0;
+
+    const runScramble = () => {
+      cancelAnimationFrame(raf);
+      if (reducedMotion) {
+        el.textContent = EYEBROW_TEXT;
+        return;
+      }
+
+      const thresholds = Array.from(EYEBROW_TEXT, (ch) =>
+        ch === " " || ch === "©" || ch === "&" ? 0 : 0.16 + Math.random() * 0.8,
+      );
+      const current = Array.from(EYEBROW_TEXT, (ch) => randomUpper(ch));
+      const start = performance.now();
+      const duration = 1050;
+      let lastSwap = 0;
+
+      const step = (now: number) => {
+        const p = Math.min(1, (now - start) / duration);
+        const shouldSwap = now - lastSwap >= 42;
+        if (shouldSwap) lastSwap = now;
+
+        for (let i = 0; i < EYEBROW_TEXT.length; i++) {
+          const ch = EYEBROW_TEXT[i];
+          if (ch === " " || ch === "©" || ch === "&" || p >= thresholds[i]) {
+            current[i] = ch;
+          } else if (shouldSwap) {
+            current[i] = randomUpper(ch);
+          }
+        }
+        el.textContent = current.join("");
+        if (p < 1) {
+          raf = requestAnimationFrame(step);
+        } else {
+          el.textContent = EYEBROW_TEXT;
+        }
+      };
+
+      raf = requestAnimationFrame(step);
+    };
+
+    scrambleFnRef.current = runScramble;
 
     if (!revealed) {
       el.textContent = "";
       return;
     }
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    if (reducedMotion) {
-      el.textContent = EYEBROW_TEXT;
-      return;
-    }
-
-    const thresholds = Array.from(EYEBROW_TEXT, (ch) =>
-      ch === " " || ch === "©" || ch === "&" ? 0 : 0.16 + Math.random() * 0.8,
-    );
-    const current = Array.from(EYEBROW_TEXT, (ch) => randomUpper(ch));
-    const start = performance.now();
-    const duration = 1050;
-    let lastSwap = 0;
-    let raf = 0;
-
-    const step = (now: number) => {
-      const p = Math.min(1, (now - start) / duration);
-      const shouldSwap = now - lastSwap >= 42;
-      if (shouldSwap) lastSwap = now;
-
-      for (let i = 0; i < EYEBROW_TEXT.length; i++) {
-        const ch = EYEBROW_TEXT[i];
-        if (ch === " " || ch === "©" || ch === "&" || p >= thresholds[i]) {
-          current[i] = ch;
-        } else if (shouldSwap) {
-          current[i] = randomUpper(ch);
-        }
-      }
-      el.textContent = current.join("");
-      if (p < 1) {
-        raf = requestAnimationFrame(step);
-      } else {
-        el.textContent = EYEBROW_TEXT;
-      }
+    runScramble();
+    return () => {
+      cancelAnimationFrame(raf);
+      scrambleFnRef.current = null;
     };
-
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
   }, [revealed]);
 
   // Outside click / Escape to close floating bottom-right menu card
@@ -287,6 +316,12 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
               key={`${item.id}-${idx}`}
               className="ap-stair-card"
               aria-hidden={idx >= SHOWCASE_SERVICES.length}
+              onMouseEnter={() => {
+                hoverPauseRef.current = true;
+              }}
+              onMouseLeave={() => {
+                hoverPauseRef.current = false;
+              }}
             >
               <div
                 className="ap-stair-media"
@@ -337,7 +372,10 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           ))}
         </h1>
 
-        <div className="ap-intro">
+        <div
+          className="ap-intro"
+          onMouseEnter={() => scrambleFnRef.current?.()}
+        >
           <p ref={eyebrowRef} className="ap-intro-eyebrow" />
           <p style={{ margin: 0 }}>
             <span className="ap-intro-line-mask">
