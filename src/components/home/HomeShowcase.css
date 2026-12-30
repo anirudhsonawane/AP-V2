@@ -353,140 +353,155 @@
   transform: translateY(0%);
 }
 
-/* === FLOATING BOTTOM-RIGHT DUSK BLUE MENU (matches auge-xp.com size & elevation) === */
-.ap-fab-wrap {
+/* === SINGLE MORPHING DUSK BLUE MENU BOX (matches auge-xp.com 10:47 PM) === */
+.ap-morph-menu {
   position: fixed;
   right: clamp(20px, 2.4vw, 32px);
   bottom: 62px;
   z-index: 80;
+  width: 68px;
+  height: 46px;
+  border-radius: 3px;
+  background: var(--dusk-blue);
+  overflow: hidden;
+  box-shadow: 0 14px 32px -12px rgba(22, 51, 88, 0.52);
+  transition:
+    width 0.42s cubic-bezier(0.76, 0, 0.24, 1),
+    height 0.42s cubic-bezier(0.76, 0, 0.24, 1),
+    border-radius 0.3s ease,
+    background-color 0.2s ease;
+  will-change: width, height;
+}
+
+.ap-morph-menu.is-open {
+  width: 268px;
+  height: 238px;
+  border-radius: 6px;
+}
+
+/* Fixed full-size right-aligned nav so closing clips letters sharply like 00:02.000 */
+.ap-morph-nav {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 268px;
+  height: 238px;
+  padding: 24px 32px 20px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: flex-end;
-  gap: 10px;
-}
-
-.ap-fab-card {
-  position: relative;
-  width: 210px;
-  padding: 18px 20px 22px;
-  background: var(--dusk-blue);
-  color: var(--azure-mist);
-  transform-origin: bottom right;
-  transform: scale(0.9) translateY(12px);
-  opacity: 0;
-  visibility: hidden;
+  gap: 2px;
   pointer-events: none;
-  box-shadow: 0 22px 48px -16px rgba(38, 83, 141, 0.48);
-  transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease,
-    visibility 0.2s ease;
 }
 
-.ap-fab-wrap.is-open .ap-fab-card {
-  transform: scale(1) translateY(0);
-  opacity: 1;
-  visibility: visible;
+.ap-morph-menu.is-open .ap-morph-nav {
   pointer-events: auto;
 }
 
-.ap-fab-link {
+.ap-morph-link {
   display: block;
-  width: 100%;
   border: 0;
-  padding: 3px 0;
+  padding: 0;
   background: transparent;
   color: var(--azure-mist);
-  text-align: left;
   text-decoration: none;
-  font-family: inherit;
-  font-size: 1.55rem;
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  text-align: right;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: 2.25rem;
+  font-weight: 400;
+  letter-spacing: -0.028em;
   line-height: 1.28;
+  white-space: nowrap;
   cursor: pointer;
-  transition: opacity 0.18s ease, transform 0.2s ease;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ap-fab-link:hover {
+.ap-morph-link:hover {
   opacity: 0.72;
-  transform: translateX(6px);
+  transform: translateX(-6px);
 }
 
-.ap-fab-sub {
+.ap-morph-sub {
   margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(240, 255, 255, 0.22);
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: rgba(240, 255, 255, 0.68);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
   font-weight: 600;
-  opacity: 0.85;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.18s ease;
 }
 
-.ap-fab-diamond {
+.ap-morph-sub:hover {
+  color: var(--azure-mist);
+}
+
+/* Trigger sits over the closed 68x46 corner; pointer-events disabled while open */
+.ap-morph-trigger {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
-  width: 11px;
-  height: 11px;
-  background: var(--azure-mist);
-  transform: rotate(45deg);
-}
-
-.ap-fab-btn {
+  right: 0;
+  bottom: 0;
   width: 68px;
   height: 46px;
   border: 0;
-  border-radius: 3px;
-  background: var(--dusk-blue);
-  cursor: pointer;
+  padding: 0;
+  background: transparent;
   display: grid;
   place-items: center;
-  box-shadow: 0 12px 26px -10px rgba(38, 83, 141, 0.54);
-  transition:
-    transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 0.2s ease;
+  cursor: pointer;
 }
 
-.ap-fab-btn:hover {
-  background: var(--dusk-blue-hover);
-  transform: scale(1.12);
+.ap-morph-menu.is-open .ap-morph-trigger {
+  pointer-events: none;
 }
 
-.ap-fab-lines {
+.ap-morph-bars {
   position: relative;
   width: 32px;
   height: 11px;
+  display: block;
 }
 
-.ap-fab-lines span {
+.ap-morph-bar {
   position: absolute;
   left: 0;
   right: 0;
   height: 2px;
   background: var(--azure-mist);
-  transition:
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+  transform: scaleX(1);
+  opacity: 1;
 }
 
-.ap-fab-lines span:first-child {
+/* Staggered left->right redraw when closing (top bar draws first, matching 00:04.667!) */
+.ap-morph-bar--top {
   top: 0;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.26s,
+    opacity 0.12s ease 0.24s;
 }
 
-.ap-fab-lines span:last-child {
+.ap-morph-bar--bottom {
   top: 9px;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.36s,
+    opacity 0.12s ease 0.34s;
 }
 
-.ap-fab-wrap.is-open .ap-fab-lines span:first-child {
-  top: 4.5px;
-  transform: rotate(45deg);
-}
-
-.ap-fab-wrap.is-open .ap-fab-lines span:last-child {
-  top: 4.5px;
-  transform: rotate(-45deg);
+/* Instant clean wipe out when opening */
+.ap-morph-menu.is-open .ap-morph-bar {
+  transform-origin: right center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.14s ease 0s,
+    opacity 0.12s ease 0s;
 }
 
 /* === FIXED BOTTOM BAR === */
@@ -557,9 +572,9 @@
   .ap-cursor-badge,
   .ap-intro,
   .ap-intro-line,
-  .ap-fab-card,
-  .ap-fab-btn,
-  .ap-fab-lines span,
+  .ap-morph-menu,
+  .ap-morph-bar,
+  .ap-morph-link,
   .ap-bottom-bar a {
     transition: none;
   }

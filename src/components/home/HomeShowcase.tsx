@@ -225,7 +225,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       }
 
       if (!reducedMotion && revealedRef.current && !dragging && speedMultRef.current > 0) {
-        const baseSpeed = Math.min(250, Math.max(160, window.innerWidth * 0.185));
+        const baseSpeed = Math.min(165, Math.max(105, window.innerWidth * 0.12));
         const advance = baseSpeed * speedMultRef.current * dt;
         scrollTargetRef.current += advance;
         scrollCurrentRef.current += advance;
@@ -278,14 +278,14 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
             const shiftPct = Math.max(-8, Math.min(8, norm * -11));
             img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(1.18)`;
 
-            // Smooth continuous diagonal staircase cut from first pixel entering to last pixel exiting
+            // Smooth gentler diagonal staircase cut from first pixel entering to last pixel exiting
             const halfCard = rect.width / 2;
             const u = Math.max(
               0,
               Math.min(1, (cardCenter + halfCard) / (vpW + rect.width)),
             );
             const eased = 0.65 * u + 0.35 * u * u;
-            const cropBottomPct = (1 - eased) * 46;
+            const cropBottomPct = (1 - eased) * 38;
             applyCrop(i, cropBottomPct);
           }
         }
@@ -385,9 +385,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       // Live hit-test visible image (for tag + pause) & dark ink (for crisp Azure Mist dot)
       if (target.visible) {
         const hit = document.elementFromPoint(target.x, target.y);
-        const onDarkSurface = Boolean(
-          hit?.closest(".ap-fab-card, .ap-fab-btn"),
-        );
+        const onDarkSurface = Boolean(hit?.closest(".ap-morph-menu"));
         layer.dataset.onDark = onDarkSurface ? "true" : "false";
 
         if (!menuOpenRef.current) {
@@ -605,63 +603,69 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         </div>
       </section>
 
-      {/* Bottom-Right Floating Dusk Blue Menu */}
+      {/* Single Morphing Dusk Blue Menu Box (exact auge-xp.com 10:47 PM open/close) */}
       <div
         ref={menuRef}
-        className={`ap-fab-wrap ${menuOpen ? "is-open" : ""}`}
+        className={`ap-morph-menu ${menuOpen ? "is-open" : ""}`}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") setMenuOpen(true);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse") setMenuOpen(false);
+        }}
       >
-        <nav className="ap-fab-card" aria-label="Primary navigation">
+        <nav
+          className="ap-morph-nav"
+          aria-label="Primary navigation"
+          aria-hidden={!menuOpen}
+        >
           <button
             type="button"
-            className="ap-fab-link"
+            className="ap-morph-link"
+            tabIndex={menuOpen ? 0 : -1}
             onClick={() => setMenuOpen(false)}
           >
             Services
           </button>
           <button
             type="button"
-            className="ap-fab-link"
+            className="ap-morph-link"
+            tabIndex={menuOpen ? 0 : -1}
             onClick={() => setMenuOpen(false)}
           >
             About
           </button>
-          <button
-            type="button"
-            className="ap-fab-link"
-            onClick={() => setMenuOpen(false)}
-          >
-            Experts
-          </button>
           <a
             href="mailto:info@ayushpharmaeng.com"
-            className="ap-fab-link"
+            className="ap-morph-link"
+            tabIndex={menuOpen ? 0 : -1}
             onClick={() => setMenuOpen(false)}
           >
             Let’s talk
           </a>
           <button
             type="button"
-            className="ap-fab-link ap-fab-sub"
+            className="ap-morph-sub"
+            tabIndex={menuOpen ? 0 : -1}
             onClick={() => {
               setMenuOpen(false);
               onReplayIntro();
             }}
           >
-            ↻ Replay Intro
+            ↻ Replay intro
           </button>
-          <span className="ap-fab-diamond" aria-hidden="true" />
         </nav>
 
         <button
           type="button"
-          className="ap-fab-btn"
+          className="ap-morph-trigger"
           aria-expanded={menuOpen}
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           onClick={() => setMenuOpen((v) => !v)}
         >
-          <span className="ap-fab-lines" aria-hidden="true">
-            <span />
-            <span />
+          <span className="ap-morph-bars" aria-hidden="true">
+            <span className="ap-morph-bar ap-morph-bar--top" />
+            <span className="ap-morph-bar ap-morph-bar--bottom" />
           </span>
         </button>
       </div>
