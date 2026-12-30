@@ -102,6 +102,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const hoverPauseRef = useRef(false);
   const speedMultRef = useRef(1);
   const scrambleFnRef = useRef<(() => void) | null>(null);
+  const menuCloseTimerRef = useRef<number | null>(null);
   const pointerTargetRef = useRef({ x: -100, y: -100, visible: false });
   const pointerPosRef = useRef({ x: -100, y: -100 });
 
@@ -161,13 +162,13 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     const measure = () => {
       halfWidth = track.scrollWidth / 2;
       const bandH = viewport.clientHeight;
-      // Keep every card image at one fixed full height so bottom cropping never squishes or shifts the photo
-      fullMediaH = Math.max(220, Math.round(bandH * 0.96));
+      // Keep every card image elongated at full band height (98%) so entering right card runs long & tall
+      fullMediaH = Math.max(240, Math.round(bandH * 0.98));
       for (let i = 0; i < mediaNodes.length; i++) {
         mediaNodes[i].style.height = `${fullMediaH}px`;
         if (reducedMotion) {
           const factor = Number(mediaNodes[i].dataset.factor || "0.8");
-          const staticCrop = Math.max(0, Math.min(44, (1 - factor / 0.96) * 100));
+          const staticCrop = Math.max(0, Math.min(52, (1 - factor / 0.98) * 100));
           applyCrop(i, staticCrop);
         }
       }
@@ -278,14 +279,15 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
             const shiftPct = Math.max(-8, Math.min(8, norm * -11));
             img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(1.18)`;
 
-            // Smooth gentler diagonal staircase cut from first pixel entering to last pixel exiting
+            // Elongated dramatic staircase step: entering right card is longest (~98% bandH),
+            // stepping clearly shorter -> shorter toward the left edge (down to ~46% bandH)
             const halfCard = rect.width / 2;
             const u = Math.max(
               0,
               Math.min(1, (cardCenter + halfCard) / (vpW + rect.width)),
             );
-            const eased = 0.65 * u + 0.35 * u * u;
-            const cropBottomPct = (1 - eased) * 38;
+            const eased = 0.52 * u + 0.48 * u * u;
+            const cropBottomPct = (1 - eased) * 52;
             applyCrop(i, cropBottomPct);
           }
         }
@@ -508,6 +510,14 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (menuCloseTimerRef.current !== null) {
+        window.clearTimeout(menuCloseTimerRef.current);
+      }
+    };
+  }, []);
+
   return (
     <div className={`ap-home ${revealed ? "is-revealed" : ""}`}>
       {/* Fixed top-right AP mark */}
@@ -603,15 +613,26 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         </div>
       </section>
 
-      {/* Single Morphing Dusk Blue Menu Box (exact auge-xp.com 10:47 PM open/close) */}
+      {/* Single Morphing Dusk Blue Menu Box (exact auge-xp.com 10:47 PM open/close timing) */}
       <div
         ref={menuRef}
         className={`ap-morph-menu ${menuOpen ? "is-open" : ""}`}
         onPointerEnter={(event) => {
+          if (menuCloseTimerRef.current !== null) {
+            window.clearTimeout(menuCloseTimerRef.current);
+            menuCloseTimerRef.current = null;
+          }
           if (event.pointerType === "mouse") setMenuOpen(true);
         }}
         onPointerLeave={(event) => {
-          if (event.pointerType === "mouse") setMenuOpen(false);
+          if (event.pointerType !== "mouse") return;
+          if (menuCloseTimerRef.current !== null) {
+            window.clearTimeout(menuCloseTimerRef.current);
+          }
+          menuCloseTimerRef.current = window.setTimeout(() => {
+            setMenuOpen(false);
+            menuCloseTimerRef.current = null;
+          }, 90);
         }}
       >
         <nav

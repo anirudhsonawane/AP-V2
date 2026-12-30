@@ -46,10 +46,10 @@
   opacity: 0.9;
 }
 
-/* === TOP 60%: INFINITE STAIRCASE CAROUSEL === */
+/* === TOP 63%: ELONGATED INFINITE STAIRCASE CAROUSEL === */
 .ap-carousel {
   position: relative;
-  flex: 0 0 58%;
+  flex: 0 0 63%;
   width: 100%;
   min-height: 0;
   overflow: hidden;
@@ -353,7 +353,7 @@
   transform: translateY(0%);
 }
 
-/* === SINGLE MORPHING DUSK BLUE MENU BOX (matches auge-xp.com 10:47 PM) === */
+/* === SINGLE MORPHING DUSK BLUE MENU BOX (exact auge-xp.com 10:47 PM timing & proportions) === */
 .ap-morph-menu {
   position: fixed;
   right: clamp(20px, 2.4vw, 32px);
@@ -365,28 +365,35 @@
   background: var(--dusk-blue);
   overflow: hidden;
   box-shadow: 0 14px 32px -12px rgba(22, 51, 88, 0.52);
+  /* Snappy close speed matching 00:01.833 -> 00:02.167 (~0.28s) */
   transition:
-    width 0.42s cubic-bezier(0.76, 0, 0.24, 1),
-    height 0.42s cubic-bezier(0.76, 0, 0.24, 1),
-    border-radius 0.3s ease,
+    width 0.28s cubic-bezier(0.76, 0, 0.24, 1),
+    height 0.28s cubic-bezier(0.76, 0, 0.24, 1),
+    border-radius 0.24s ease,
     background-color 0.2s ease;
   will-change: width, height;
 }
 
 .ap-morph-menu.is-open {
-  width: 268px;
-  height: 238px;
+  width: 256px;
+  height: 218px;
   border-radius: 6px;
+  /* Crisp open speed matching 00:00.333 -> 00:00.667 (~0.32s) */
+  transition:
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+    border-radius 0.24s ease 0.06s,
+    background-color 0.2s ease;
 }
 
-/* Fixed full-size right-aligned nav so closing clips letters sharply like 00:02.000 */
+/* Fixed full-size right-aligned nav so the morphing edge slices text crisply like 00:00.500 & 00:02.000 */
 .ap-morph-nav {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 268px;
-  height: 238px;
-  padding: 24px 32px 20px;
+  width: 256px;
+  height: 218px;
+  padding: 22px 28px 18px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -408,18 +415,43 @@
   text-decoration: none;
   text-align: right;
   font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: 2.25rem;
+  font-size: 2.15rem;
   font-weight: 400;
   letter-spacing: -0.028em;
-  line-height: 1.28;
+  line-height: 1.24;
   white-space: nowrap;
   cursor: pointer;
-  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0;
+  transform: translateX(12px);
+  transition:
+    opacity 0.14s ease,
+    transform 0.18s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.ap-morph-menu.is-open .ap-morph-link {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-morph-menu.is-open .ap-morph-link:nth-child(1) {
+  transition-delay: 0.11s;
+}
+
+.ap-morph-menu.is-open .ap-morph-link:nth-child(2) {
+  transition-delay: 0.15s;
+}
+
+.ap-morph-menu.is-open .ap-morph-link:nth-child(3) {
+  transition-delay: 0.19s;
 }
 
 .ap-morph-link:hover {
-  opacity: 0.72;
+  opacity: 0.7;
   transform: translateX(-6px);
+  transition-delay: 0s !important;
 }
 
 .ap-morph-sub {
@@ -427,15 +459,29 @@
   border: 0;
   padding: 0;
   background: transparent;
-  color: rgba(240, 255, 255, 0.68);
+  color: rgba(240, 255, 255, 0.6);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.18s ease;
+  opacity: 0;
+  transform: translateX(10px);
+  transition:
+    opacity 0.12s ease,
+    transform 0.16s ease,
+    color 0.18s ease;
+}
+
+.ap-morph-menu.is-open .ap-morph-sub {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 0.22s ease 0.23s,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.23s,
+    color 0.18s ease;
 }
 
 .ap-morph-sub:hover {
@@ -474,34 +520,45 @@
   right: 0;
   height: 2px;
   background: var(--azure-mist);
-  transform-origin: left center;
   transform: scaleX(1);
   opacity: 1;
 }
 
-/* Staggered left->right redraw when closing (top bar draws first, matching 00:04.667!) */
+/* Opposite-edge staggered redraw on close matching 00:02.333
+   (top bar enters from the RIGHT, bottom bar enters from the LEFT!) */
 .ap-morph-bar--top {
   top: 0;
+  transform-origin: right center;
   transition:
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.26s,
-    opacity 0.12s ease 0.24s;
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
+    opacity 0.1s ease 0.2s;
 }
 
 .ap-morph-bar--bottom {
   top: 9px;
+  transform-origin: left center;
   transition:
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.36s,
-    opacity 0.12s ease 0.34s;
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.27s,
+    opacity 0.1s ease 0.25s;
 }
 
-/* Instant clean wipe out when opening */
-.ap-morph-menu.is-open .ap-morph-bar {
+/* Instant wipe out right before box expands (00:00.167 -> 00:00.333) */
+.ap-morph-menu.is-open .ap-morph-bar--top {
   transform-origin: right center;
   transform: scaleX(0);
   opacity: 0;
   transition:
-    transform 0.14s ease 0s,
-    opacity 0.12s ease 0s;
+    transform 0.12s ease 0s,
+    opacity 0.1s ease 0s;
+}
+
+.ap-morph-menu.is-open .ap-morph-bar--bottom {
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.12s ease 0.03s,
+    opacity 0.1s ease 0.03s;
 }
 
 /* === FIXED BOTTOM BAR === */
@@ -575,6 +632,7 @@
   .ap-morph-menu,
   .ap-morph-bar,
   .ap-morph-link,
+  .ap-morph-sub,
   .ap-bottom-bar a {
     transition: none;
   }
