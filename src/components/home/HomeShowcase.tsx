@@ -505,6 +505,14 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
   const wordmarkLetters = ["Y", "U", "S", "H"];
 
+  const getDockClass = (slot: number) => {
+    if (pushedIdx === null) return "";
+    const dist = Math.abs(slot - pushedIdx);
+    if (dist === 0) return "is-dock-active";
+    if (dist === 1) return "is-dock-near";
+    return "";
+  };
+
   return (
     <div className={`ap-home ${revealed ? "is-revealed" : ""}`}>
       {/* Fixed top-right AP mark */}
@@ -572,21 +580,24 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           ref={wordmarkRef}
           className="ap-wordmark"
           aria-label="Ayush Pharma and Engineering"
+          onMouseLeave={() => setPushedIdx(null)}
         >
           <span
-            className={`ap-wm-letter ${pushedIdx === -1 ? "is-pushed" : ""}`}
-            onMouseEnter={() => setPushedIdx(-1)}
-            onMouseLeave={() => setPushedIdx(null)}
+            className={`ap-wm-letter ${getDockClass(0)}`}
+            onMouseEnter={() => setPushedIdx(0)}
           >
             A
           </span>
-          <span className="ap-wm-diamond" aria-hidden="true" />
+          <span
+            className={`ap-wm-diamond ${getDockClass(1)}`}
+            aria-hidden="true"
+            onMouseEnter={() => setPushedIdx(1)}
+          />
           {wordmarkLetters.map((letter, idx) => (
             <span
               key={letter}
-              className={`ap-wm-letter ${pushedIdx === idx ? "is-pushed" : ""}`}
-              onMouseEnter={() => setPushedIdx(idx)}
-              onMouseLeave={() => setPushedIdx(null)}
+              className={`ap-wm-letter ${getDockClass(idx + 2)}`}
+              onMouseEnter={() => setPushedIdx(idx + 2)}
             >
               {letter}
             </span>
