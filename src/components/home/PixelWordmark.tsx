@@ -12,10 +12,10 @@ interface TrailCell {
 
 /**
  * ChainGPT Labs-style liquid pixel-block UV displacement wordmark:
- * - Untouched letters & resting state: 100% razor-sharp DPR vector "A◆YUSH"
+ * - Untouched letters & resting state: 100% razor-sharp DPR vector "AYUSH"
  * - Inside cursor trail: chunky square blocks of the crisp bitmap slice, shift,
- *   step, and carve clean cutouts strictly along the cursor path (0:01 -> 0:03 ref)
- * - On leave: trail smoothly decays back to razor-sharp solid typography
+ *   step, and carve clean cutouts strictly along the cursor path
+ * - Paired directly underneath with "pharma & engineering" in brand font Surgena
  */
 export function PixelWordmark({ wordmarkRef }: PixelWordmarkProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -64,44 +64,40 @@ export function PixelWordmark({ wordmarkRef }: PixelWordmarkProps) {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       const fontSize = Math.max(
         52,
-        Math.min(166, Math.round(window.innerWidth * 0.122)),
+        Math.min(168, Math.round(window.innerWidth * 0.125)),
       );
       const padX = 28;
-      const padY = 26;
-      const yushChars = ["Y", "U", "S", "H"];
+      const padY = 22;
+      const chars = ["A", "Y", "U", "S", "H"];
+      const trackRatio = -0.028;
 
-      offCtx.font = `900 ${fontSize}px ${FONT_STACK}`;
-      const mA = offCtx.measureText("A").width;
-      const diamondSize = Math.max(12, Math.min(22, Math.round(fontSize * 0.15)));
-      const diamondGap = Math.round(fontSize * 0.11);
-      const tightTrack = -fontSize * 0.045;
-
-      const yushWidths = yushChars.map((ch) => offCtx.measureText(ch).width);
-      const totalYushW =
-        yushWidths.reduce((a, b) => a + b, 0) +
-        tightTrack * (yushChars.length - 1);
-      const rawW = Math.ceil(mA + diamondGap * 2 + diamondSize + totalYushW) + padX * 2;
+      offCtx.font = `700 ${fontSize}px ${FONT_STACK}`;
+      const rawWidths = chars.map((ch) => offCtx.measureText(ch).width);
+      const rawTextW =
+        rawWidths.reduce((a, b) => a + b, 0) +
+        fontSize * trackRatio * (chars.length - 1);
+      const rawW = Math.ceil(rawTextW) + padX * 2;
 
       const maxColW = Math.max(
         240,
-        Math.floor((host.parentElement?.clientWidth || window.innerWidth * 0.6) - 4),
+        Math.floor(
+          (host.closest(".ap-wordmark")?.clientWidth ||
+            window.innerWidth * 0.62) - 4,
+        ),
       );
       const drawScale = rawW > maxColW ? maxColW / rawW : 1;
 
       const finalFont = Math.max(40, Math.round(fontSize * drawScale));
       const finalPadX = Math.round(padX * drawScale);
       const finalPadY = Math.round(padY * drawScale);
-      const finalDiamond = Math.max(10, Math.round(diamondSize * drawScale));
-      const finalGap = Math.round(diamondGap * drawScale);
-      const finalTrack = -finalFont * 0.045;
+      const finalTrack = finalFont * trackRatio;
 
-      offCtx.font = `900 ${finalFont}px ${FONT_STACK}`;
-      const fA = offCtx.measureText("A").width;
-      const fWidths = yushChars.map((ch) => offCtx.measureText(ch).width);
-      const fYushW =
-        fWidths.reduce((a, b) => a + b, 0) + finalTrack * (yushChars.length - 1);
-      const fTotalW = Math.ceil(fA + finalGap * 2 + finalDiamond + fYushW);
-      const fCapH = Math.ceil(finalFont * 0.76);
+      offCtx.font = `700 ${finalFont}px ${FONT_STACK}`;
+      const fWidths = chars.map((ch) => offCtx.measureText(ch).width);
+      const fTotalW = Math.ceil(
+        fWidths.reduce((a, b) => a + b, 0) + finalTrack * (chars.length - 1),
+      );
+      const fCapH = Math.ceil(finalFont * 0.74);
 
       cssW = fTotalW + finalPadX * 2;
       cssH = fCapH + finalPadY * 2;
@@ -114,41 +110,25 @@ export function PixelWordmark({ wordmarkRef }: PixelWordmarkProps) {
       canvas.style.width = `${cssW}px`;
       canvas.style.height = `${cssH}px`;
 
-      // Render razor-sharp high-DPR master bitmap (NEVER sampled down!)
+      // Render razor-sharp high-DPR master bitmap (plain solid AYUSH, no diamond)
       offscreen.width = canvas.width;
       offscreen.height = canvas.height;
       offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       offCtx.clearRect(0, 0, cssW, cssH);
       offCtx.fillStyle = INK_COLOR;
-      offCtx.font = `900 ${finalFont}px ${FONT_STACK}`;
+      offCtx.font = `700 ${finalFont}px ${FONT_STACK}`;
       offCtx.textBaseline = "alphabetic";
       offCtx.textAlign = "left";
 
       const baselineY = finalPadY + fCapH;
       let cursorX = finalPadX;
-
-      offCtx.fillText("A", cursorX, baselineY);
-      cursorX += fA + finalGap;
-
-      // Crisp rotated vector diamond (never broken by a coarse grid)
-      const dCx = cursorX + finalDiamond / 2;
-      const dCy = baselineY - finalDiamond * 0.62;
-      offCtx.save();
-      offCtx.translate(dCx, dCy);
-      offCtx.rotate(Math.PI / 4);
-      offCtx.fillRect(
-        -finalDiamond / 2,
-        -finalDiamond / 2,
-        finalDiamond,
-        finalDiamond,
-      );
-      offCtx.restore();
-      cursorX += finalDiamond + finalGap;
-
-      for (let i = 0; i < yushChars.length; i++) {
-        offCtx.fillText(yushChars[i], cursorX, baselineY);
+      for (let i = 0; i < chars.length; i++) {
+        offCtx.fillText(chars[i], cursorX, baselineY);
         cursorX += fWidths[i] + finalTrack;
       }
+
+      // Sync subtitle flush-left margin with the exact left edge of "A"
+      host.parentElement?.style.setProperty("--ap-wm-pad-x", `${finalPadX}px`);
 
       // Chunky square UV displacement grid matching ChainGPT Labs' 0:01–0:03 stepped ledges
       blockSize = Math.max(8, Math.min(14, Math.round(fCapH / 10.5)));
@@ -295,7 +275,6 @@ export function PixelWordmark({ wordmarkRef }: PixelWordmarkProps) {
         }
 
         // Pass 2: blit the shifted crisp high-DPR chunk from offscreen into each active square
-        const bsDev = blockSize * dpr;
         for (let i = 0; i < active.length; i++) {
           const { gx, gy, vx, vy, energy } = active[i];
           const destX = gx * blockSize;
@@ -359,8 +338,11 @@ export function PixelWordmark({ wordmarkRef }: PixelWordmarkProps) {
       aria-label="Ayush Pharma and Engineering"
     >
       <span className="ap-sr-only">Ayush Pharma &amp; Engineering</span>
-      <div ref={hostRef} className="ap-pixel-wm-host" aria-hidden="true">
-        <canvas ref={canvasRef} className="ap-pixel-wm-canvas" />
+      <div className="ap-wordmark-stack" aria-hidden="true">
+        <div ref={hostRef} className="ap-pixel-wm-host">
+          <canvas ref={canvasRef} className="ap-pixel-wm-canvas" />
+        </div>
+        <span className="ap-wordmark-sub">pharma &amp; engineering</span>
       </div>
     </h1>
   );
