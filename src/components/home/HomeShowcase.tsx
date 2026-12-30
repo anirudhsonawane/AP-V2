@@ -212,11 +212,16 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
       if (halfWidth === 0) measure();
 
-      // Continuous steady right-to-left cruise once the page appears (matches auge-xp.com recording)
-      const targetMult = hoverPauseRef.current ? 0.25 : 1;
-      speedMultRef.current += (targetMult - speedMultRef.current) * (1 - Math.exp(-6 * dt));
+      // Continuous steady right-to-left cruise; eases smoothly to a complete stop on card hover
+      const targetMult = hoverPauseRef.current ? 0 : 1;
+      const brakeRate = targetMult === 0 ? 10 : 5.5;
+      speedMultRef.current +=
+        (targetMult - speedMultRef.current) * (1 - Math.exp(-brakeRate * dt));
+      if (targetMult === 0 && speedMultRef.current < 0.002) {
+        speedMultRef.current = 0;
+      }
 
-      if (!reducedMotion && revealedRef.current && !dragging) {
+      if (!reducedMotion && revealedRef.current && !dragging && speedMultRef.current > 0) {
         const baseSpeed = Math.min(250, Math.max(160, window.innerWidth * 0.185));
         const advance = baseSpeed * speedMultRef.current * dt;
         scrollTargetRef.current += advance;
