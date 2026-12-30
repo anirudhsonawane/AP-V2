@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { SHOWCASE_SERVICES } from "../../data/services";
+import { PixelWordmark } from "./PixelWordmark";
 import "./HomeShowcase.css";
 
 interface HomeShowcaseProps {
@@ -81,7 +82,6 @@ function startScramble(
 
 export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [pushedIdx, setPushedIdx] = useState<number | null>(null);
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
   const [cursorVisible, setCursorVisible] = useState(false);
 
@@ -375,11 +375,11 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       pos.y += (target.y - pos.y) * ease;
       layer.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
 
-      // Live hit-test visible image (for bubble zoom + pause + service tag) & dark ink (for dot contrast)
+      // Live hit-test visible image (for tag + pause) & dark ink (for crisp Azure Mist dot)
       if (target.visible) {
         const hit = document.elementFromPoint(target.x, target.y);
         const onDarkSurface = Boolean(
-          hit?.closest(".ap-wm-letter, .ap-fab-card, .ap-fab-btn"),
+          hit?.closest(".ap-fab-card, .ap-fab-btn"),
         );
         layer.dataset.onDark = onDarkSurface ? "true" : "false";
 
@@ -503,16 +503,6 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     };
   }, [menuOpen]);
 
-  const wordmarkLetters = ["Y", "U", "S", "H"];
-
-  const getDockClass = (slot: number) => {
-    if (pushedIdx === null) return "";
-    const dist = Math.abs(slot - pushedIdx);
-    if (dist === 0) return "is-dock-active";
-    if (dist === 1) return "is-dock-near";
-    return "";
-  };
-
   return (
     <div className={`ap-home ${revealed ? "is-revealed" : ""}`}>
       {/* Fixed top-right AP mark */}
@@ -574,35 +564,9 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         </div>
       </div>
 
-      {/* Bottom 38%: Giant interactive A◆YUSH wordmark + scramble intro */}
+      {/* Bottom 38%: ChainGPT Labs-style interactive pixel-block A◆YUSH wordmark + scramble intro */}
       <section className="ap-bottom" aria-label="Brand overview">
-        <h1
-          ref={wordmarkRef}
-          className="ap-wordmark"
-          aria-label="Ayush Pharma and Engineering"
-          onMouseLeave={() => setPushedIdx(null)}
-        >
-          <span
-            className={`ap-wm-letter ${getDockClass(0)}`}
-            onMouseEnter={() => setPushedIdx(0)}
-          >
-            A
-          </span>
-          <span
-            className={`ap-wm-diamond ${getDockClass(1)}`}
-            aria-hidden="true"
-            onMouseEnter={() => setPushedIdx(1)}
-          />
-          {wordmarkLetters.map((letter, idx) => (
-            <span
-              key={letter}
-              className={`ap-wm-letter ${getDockClass(idx + 2)}`}
-              onMouseEnter={() => setPushedIdx(idx + 2)}
-            >
-              {letter}
-            </span>
-          ))}
-        </h1>
+        <PixelWordmark wordmarkRef={wordmarkRef} />
 
         <div
           className="ap-intro"

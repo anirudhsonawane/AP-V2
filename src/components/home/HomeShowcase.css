@@ -258,54 +258,34 @@
   cursor: default;
 }
 
-/* Option 03: Air-Cushion Width Stretch (all letters stay bold 900 & full opacity) */
-.ap-wm-letter {
-  display: inline-block;
-  font-weight: 900;
-  opacity: 1;
-  transform-origin: center bottom;
-  transition:
-    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
-    margin 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.2s ease;
+.ap-wordmark--pixel {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 -22px -24px;
 }
 
-.ap-wm-letter.is-dock-active {
-  transform: scale(1.22, 1.18) translateY(-6%);
-  margin: 0 0.04em;
-  color: #143661;
+.ap-pixel-wm-host {
+  position: relative;
+  display: block;
+  line-height: 0;
 }
 
-.ap-wm-letter.is-dock-near {
-  transform: scale(1.09, 1.07) translateY(-2.5%);
-  margin: 0 0.015em;
-  color: var(--dusk-blue);
+.ap-pixel-wm-canvas {
+  display: block;
+  cursor: default;
+  touch-action: none;
 }
 
-.ap-wm-diamond {
-  display: inline-block;
-  width: clamp(12px, 1.55vw, 22px);
-  height: clamp(12px, 1.55vw, 22px);
-  background: var(--dusk-blue);
-  transform: rotate(45deg);
-  margin: 0 0.08em 0.08em;
-  align-self: flex-end;
-  flex: 0 0 auto;
-  transition:
-    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
-    margin 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.2s ease;
-}
-
-.ap-wm-diamond.is-dock-active {
-  transform: rotate(45deg) scale(1.36);
-  margin: 0 0.14em 0.12em;
-  background: #143661;
-}
-
-.ap-wm-diamond.is-dock-near {
-  transform: rotate(45deg) scale(1.16);
-  margin: 0 0.1em 0.1em;
+.ap-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .ap-intro {
@@ -543,8 +523,6 @@
   .ap-cursor-layer,
   .ap-cursor-dot,
   .ap-cursor-badge,
-  .ap-wm-letter,
-  .ap-wm-diamond,
   .ap-intro,
   .ap-intro-line,
   .ap-fab-card,
