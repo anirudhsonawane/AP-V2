@@ -51,7 +51,7 @@
 .ap-loader-mask {
   display: block;
   overflow: hidden;
-  padding-bottom: 0.08em;
+  padding: 0 24px 0.08em;
 }
 
 .ap-loader-title {
@@ -80,6 +80,150 @@
   transform: translateY(118%);
   transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
+}
+
+/* === CRT HORIZONTAL SLIT-SLICE GLITCH (matches auge-xp.com Phase 2) === */
+.ap-glitch-host {
+  position: relative;
+}
+
+.ap-glitch-base {
+  display: inline-block;
+}
+
+.ap-glitch-slice {
+  position: absolute;
+  inset: 0;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ap-glitch-slice--1 {
+  clip-path: inset(0% 0 83% 0);
+  -webkit-clip-path: inset(0% 0 83% 0);
+}
+
+.ap-glitch-slice--2 {
+  clip-path: inset(17% 0 66% 0);
+  -webkit-clip-path: inset(17% 0 66% 0);
+}
+
+.ap-glitch-slice--3 {
+  clip-path: inset(34% 0 49% 0);
+  -webkit-clip-path: inset(34% 0 49% 0);
+}
+
+.ap-glitch-slice--4 {
+  clip-path: inset(51% 0 32% 0);
+  -webkit-clip-path: inset(51% 0 32% 0);
+}
+
+.ap-glitch-slice--5 {
+  clip-path: inset(68% 0 16% 0);
+  -webkit-clip-path: inset(68% 0 16% 0);
+}
+
+.ap-glitch-slice--6 {
+  clip-path: inset(84% 0 0% 0);
+  -webkit-clip-path: inset(84% 0 0% 0);
+}
+
+.ap-glitch-bar {
+  position: absolute;
+  left: -10px;
+  height: 3px;
+  background: var(--azure-mist);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ap-glitch-bar--1 {
+  top: 32%;
+  width: 14px;
+}
+
+.ap-glitch-bar--2 {
+  top: 72%;
+  left: auto;
+  right: -8px;
+  width: 18px;
+  height: 2px;
+}
+
+.ap-preloader.is-glitching .ap-glitch-base {
+  opacity: 0;
+}
+
+.ap-preloader.is-glitching .ap-glitch-slice {
+  opacity: 1;
+}
+
+.ap-preloader.is-glitching .ap-glitch-slice--1 {
+  animation: apSliceA 0.34s steps(1, end) infinite;
+}
+
+.ap-preloader.is-glitching .ap-glitch-slice--2 {
+  animation: apSliceB 0.28s steps(1, end) infinite;
+}
+
+.ap-preloader.is-glitching .ap-glitch-slice--3 {
+  animation: apSliceC 0.32s steps(1, end) infinite;
+}
+
+.ap-preloader.is-glitching .ap-glitch-slice--4 {
+  animation: apSliceA 0.26s steps(1, end) reverse infinite;
+}
+
+.ap-preloader.is-glitching .ap-glitch-slice--5 {
+  animation: apSliceB 0.36s steps(1, end) reverse infinite;
+}
+
+.ap-preloader.is-glitching .ap-glitch-slice--6 {
+  animation: apSliceC 0.3s steps(1, end) reverse infinite;
+}
+
+.ap-preloader.is-glitching .ap-glitch-bar--1 {
+  animation: apBarFlash 0.22s steps(1, end) infinite;
+}
+
+.ap-preloader.is-glitching .ap-glitch-bar--2 {
+  animation: apBarFlash 0.3s steps(1, end) reverse infinite;
+}
+
+@keyframes apSliceA {
+  0%   { transform: translate3d(-9px, 0, 0); }
+  20%  { transform: translate3d(7px, 0, 0); }
+  40%  { transform: translate3d(-12px, 0, 0); }
+  60%  { transform: translate3d(4px, 0, 0); }
+  80%  { transform: translate3d(-5px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes apSliceB {
+  0%   { transform: translate3d(10px, 0, 0); }
+  25%  { transform: translate3d(-8px, 0, 0); }
+  50%  { transform: translate3d(13px, 0, 0); }
+  75%  { transform: translate3d(-4px, 0, 0); }
+  100% { transform: translate3d(2px, 0, 0); }
+}
+
+@keyframes apSliceC {
+  0%   { transform: translate3d(-6px, 0, 0); }
+  20%  { transform: translate3d(11px, 0, 0); }
+  45%  { transform: translate3d(-3px, 0, 0); }
+  70%  { transform: translate3d(-11px, 0, 0); }
+  90%  { transform: translate3d(6px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes apBarFlash {
+  0%   { opacity: 0.95; transform: translate3d(0, 0, 0) scaleX(1.2); }
+  30%  { opacity: 0; }
+  55%  { opacity: 0.9; transform: translate3d(8px, 4px, 0) scaleX(0.7); }
+  80%  { opacity: 0; }
+  100% { opacity: 0.85; transform: translate3d(-4px, -2px, 0) scaleX(1.4); }
 }
 
 .ap-preloader.is-words-in .ap-loader-title,

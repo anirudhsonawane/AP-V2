@@ -145,6 +145,7 @@ export function Preloader({
       "is-done",
       "is-peeling",
       "is-peeling-light",
+      "is-glitching",
       "is-exiting",
       "is-words-in",
       "is-counter-in",
@@ -182,11 +183,13 @@ export function Preloader({
       }, 500),
     );
 
-    // Phase 2 (1850ms): Curved concave Dusk Blue (#26538D) SVG wave sweeps UP smoothly
+    // Phase 2 (1850ms): Curved concave Dusk Blue (#26538D) SVG wave sweeps UP smoothly.
+    // Subtitle stays locked as exact "Pharma & Engineering" — NO second random-letter scramble!
     timers.push(
       window.setTimeout(() => {
         if (disposed) return;
-        scrambleSubtitle(1150);
+        cancelAnimationFrame(scrambleRaf);
+        setSubText(subtitle);
         const start = performance.now();
         const duration = 660;
 
@@ -212,10 +215,36 @@ export function Preloader({
       }, 1850),
     );
 
+    // Phase 2b: Crisp CRT horizontal slit-slice glitch bursts matching auge-xp.com recording
+    // (same exact letters sliced & jittered horizontally — no random character replacement)
+    timers.push(
+      window.setTimeout(() => {
+        if (!disposed) root.classList.add("is-glitching");
+      }, 2180),
+    );
+    timers.push(
+      window.setTimeout(() => {
+        if (!disposed) root.classList.remove("is-glitching");
+      }, 2560),
+    );
+    timers.push(
+      window.setTimeout(() => {
+        if (!disposed) root.classList.add("is-glitching");
+      }, 2880),
+    );
+    timers.push(
+      window.setTimeout(() => {
+        if (!disposed) root.classList.remove("is-glitching");
+      }, 3260),
+    );
+
     // Phase 3 (3420ms): Both words tuck smoothly upward through clip masks at 100
     timers.push(
       window.setTimeout(() => {
-        if (!disposed) root.classList.add("is-exiting");
+        if (!disposed) {
+          root.classList.remove("is-glitching");
+          root.classList.add("is-exiting");
+        }
       }, 3420),
     );
 
@@ -314,8 +343,30 @@ export function Preloader({
             <span className="ap-loader-title">{title}</span>
           </span>
           <span className="ap-loader-mask">
-            <span ref={subDarkRef} className="ap-loader-subtitle">
-              {subtitle}
+            <span className="ap-loader-subtitle ap-glitch-host">
+              <span ref={subDarkRef} className="ap-glitch-base">
+                {subtitle}
+              </span>
+              <span className="ap-glitch-slice ap-glitch-slice--1" aria-hidden="true">
+                {subtitle}
+              </span>
+              <span className="ap-glitch-slice ap-glitch-slice--2" aria-hidden="true">
+                {subtitle}
+              </span>
+              <span className="ap-glitch-slice ap-glitch-slice--3" aria-hidden="true">
+                {subtitle}
+              </span>
+              <span className="ap-glitch-slice ap-glitch-slice--4" aria-hidden="true">
+                {subtitle}
+              </span>
+              <span className="ap-glitch-slice ap-glitch-slice--5" aria-hidden="true">
+                {subtitle}
+              </span>
+              <span className="ap-glitch-slice ap-glitch-slice--6" aria-hidden="true">
+                {subtitle}
+              </span>
+              <span className="ap-glitch-bar ap-glitch-bar--1" aria-hidden="true" />
+              <span className="ap-glitch-bar ap-glitch-bar--2" aria-hidden="true" />
             </span>
           </span>
         </div>
