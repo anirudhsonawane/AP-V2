@@ -83,6 +83,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [pushedIdx, setPushedIdx] = useState<number | null>(null);
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
+  const [cursorVisible, setCursorVisible] = useState(false);
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -343,7 +344,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         pointerPosRef.current.x = event.clientX;
         pointerPosRef.current.y = event.clientY;
         pointerTargetRef.current.visible = true;
-        layer.classList.add("is-visible");
+        setCursorVisible(true);
       }
       pointerTargetRef.current.x = event.clientX;
       pointerTargetRef.current.y = event.clientY;
@@ -351,7 +352,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
     const onLeaveDoc = () => {
       pointerTargetRef.current.visible = false;
-      layer.classList.remove("is-visible");
+      setCursorVisible(false);
       hoverPauseRef.current = false;
       if (lastCardIdx !== null) {
         lastCardIdx = null;
@@ -672,7 +673,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       {/* Cursor-following trailing diamond + expanding "View service" badge */}
       <div
         ref={cursorLayerRef}
-        className={`ap-cursor-layer ${hoveredCardIdx !== null ? "is-card-active" : ""}`}
+        className={`ap-cursor-layer ${cursorVisible ? "is-visible" : ""} ${hoveredCardIdx !== null ? "is-card-active" : ""}`}
         aria-hidden="true"
       >
         <span className="ap-cursor-dot" />
