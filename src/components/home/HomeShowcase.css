@@ -63,19 +63,19 @@
 
 .ap-carousel-track {
   position: absolute;
-  top: -36px;
+  top: 0;
   left: 0;
   display: flex;
   align-items: flex-start;
   gap: 0;
-  height: calc(100% + 36px);
-  padding-top: 36px;
+  height: 100%;
   will-change: transform;
   transform-origin: left top;
 }
 
 .ap-stair-card {
   position: relative;
+  z-index: 1;
   /* Exactly 3 full cards (or 2 full + 2 edge peeks = 4 max) at any scroll offset */
   flex: 0 0 33.3333vw;
   min-width: 0;
@@ -85,7 +85,15 @@
   cursor: default;
   overflow: visible;
   transform-origin: center top;
+  transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
   will-change: transform;
+}
+
+/* Simple elastic bubble pop on hover (zooms card gently forward over neighbors) */
+.ap-stair-card.is-hovered {
+  z-index: 10;
+  transform: scale(1.045);
+  filter: drop-shadow(0 20px 36px rgba(22, 51, 88, 0.26));
 }
 
 .ap-stair-media {
@@ -94,8 +102,6 @@
   overflow: hidden;
   background: #163358;
   cursor: pointer;
-  margin-top: -32px;
-  padding-top: 32px;
   will-change: clip-path;
 }
 
@@ -515,6 +521,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ap-stair-card,
   .ap-stair-img,
   .ap-stair-caption,
   .ap-cursor-layer,

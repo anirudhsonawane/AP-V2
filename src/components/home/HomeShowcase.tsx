@@ -104,11 +104,9 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const scrambleFnRef = useRef<(() => void) | null>(null);
   const pointerTargetRef = useRef({ x: -100, y: -100, visible: false });
   const pointerPosRef = useRef({ x: -100, y: -100 });
-  // Independent per-card elastic spring array (matches auge-xp.com 9:58 PM cloth-wave tilt!)
-  const cardSpringsRef = useRef<
-    { sx: number; sxv: number; sy: number; syv: number }[]
-  >([]);
-  const lastMoveDxRef = useRef(1);
+  // Smooth per-card bubble zoom level (1.0 rest -> 1.095 hovered) blended cleanly with parallax
+  const cardZoomRef = useRef<number[]>([]);
+  const hoveredIdxRef = useRef<number | null>(null);
 
   menuOpenRef.current = menuOpen;
   revealedRef.current = revealed;
@@ -147,13 +145,8 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       track.querySelectorAll<HTMLImageElement>(".ap-stair-img"),
     );
 
-    // Initialize one independent spring per card (synced cleanly on mount)
-    cardSpringsRef.current = cardNodes.map(() => ({
-      sx: 0,
-      sxv: 0,
-      sy: 0,
-      syv: 0,
-    }));
+    // Initialize clean bubble zoom state per card (1 = rest)
+    cardZoomRef.current = cardNodes.map(() => 1);
 
     const applyCrop = (
       idx: number,
@@ -175,8 +168,8 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     const measure = () => {
       halfWidth = track.scrollWidth / 2;
       const bandH = viewport.clientHeight;
-      // Keep every card image at one fixed full height (+32px top overscan so skewY never exposes top gaps)
-      fullMediaH = Math.max(252, Math.round(bandH * 0.96) + 32);
+      // Keep every card image at one fixed full height so bottom cropping never squishes or shifts the photo
+      fullMediaH = Math.max(220, Math.round(bandH * 0.96));
       for (let i = 0; i < mediaNodes.length; i++) {
         mediaNodes[i].style.height = `${fullMediaH}px`;
         if (reducedMotion) {
@@ -254,7 +247,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         let wrapped = scrollCurrentRef.current % halfWidth;
         if (wrapped < 0) wrapped += halfWidth;
 
-        // Gentle wheel-only momentum skew on the track; individual card cloth-wave runs below
+        // Straight 90° edges at rest; gentle momentum skew only on entrance / user wheel scroll
         const velSkew = reducedMotion
           ? 0
           : Math.max(-7, Math.min(7, diff * -0.024));
@@ -262,7 +255,6 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
         track.style.transform = `translate3d(${-wrapped}px, 0, 0) skewX(${totalSkew.toFixed(2)}deg)`;
 
-        // Keep wordmark grounded with subtle wheel/entrance momentum only (matches 9:58 PM video)
         if (wordmarkRef.current && !reducedMotion) {
           const wmSkew = Math.max(
             -14,
@@ -271,26 +263,34 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           wordmarkRef.current.style.transform = `skewX(${wmSkew.toFixed(2)}deg)`;
         }
 
-        // Per-card independent elastic cloth-wave (creates out-of-phase \ / \ tilt + diagonal edges!)
+        // Smooth position-based bottom auto-crop + parallax + clean bubble zoom on hover
         if (!reducedMotion) {
           const vpW = Math.max(1, window.innerWidth);
           const vpCenter = vpW / 2;
-          const springs = cardSpringsRef.current;
+          const zooms = cardZoomRef.current;
+          const hovered = hoveredIdxRef.current;
 
           for (let i = 0; i < imgNodes.length; i++) {
             const img = imgNodes[i];
             const media = mediaNodes[i];
-            const card = cardNodes[i];
             const rect = media?.getBoundingClientRect();
-            if (!rect || !card) continue;
+            if (!rect) continue;
 
             const cardCenter = rect.left + rect.width / 2;
             const norm = (cardCenter - vpCenter) / vpW;
             const shiftPct = Math.max(-8, Math.min(8, norm * -11));
-            img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(1.18)`;
 
-            // Smooth continuous diagonal staircase cut from the very first pixel entering
-            // on the right (rect.left = vpW) to the very last pixel exiting on the left (rect.right = 0)
+            // Smooth noticeable bubble zoom on the hovered image blended cleanly with parallax
+            const targetZoom = hovered === i ? 1.12 : 1;
+            const prevZoom = zooms[i] ?? 1;
+            const nextZoom =
+              prevZoom + (targetZoom - prevZoom) * (1 - Math.exp(-8.5 * dt));
+            zooms[i] = nextZoom;
+
+            const finalScale = 1.18 * nextZoom;
+            img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(${finalScale.toFixed(4)})`;
+
+            // Smooth continuous diagonal staircase cut from first pixel entering to last pixel exiting
             const halfCard = rect.width / 2;
             const u = Math.max(
               0,
@@ -299,39 +299,6 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
             const eased = 0.65 * u + 0.35 * u * u;
             const cropBottomPct = (1 - eased) * 46;
             applyCrop(i, cropBottomPct);
-
-            // Slightly varied natural frequency per card so neighbors rebound \ / \ out of phase
-            const sp = springs[i];
-            if (sp) {
-              const k = 120 + (i % 4) * 24;
-              const damp = 7.4 + (i % 3) * 0.9;
-
-              sp.sxv += (-sp.sx * k - sp.sxv * damp) * dt;
-              sp.sx += sp.sxv * dt;
-              if (sp.sx > 9) {
-                sp.sx = 9;
-                sp.sxv *= -0.35;
-              } else if (sp.sx < -9) {
-                sp.sx = -9;
-                sp.sxv *= -0.35;
-              }
-
-              sp.syv += (-sp.sy * (k * 0.9) - sp.syv * damp) * dt;
-              sp.sy += sp.syv * dt;
-              if (sp.sy > 4.2) {
-                sp.sy = 4.2;
-                sp.syv *= -0.35;
-              } else if (sp.sy < -4.2) {
-                sp.sy = -4.2;
-                sp.syv *= -0.35;
-              }
-
-              const active =
-                Math.abs(sp.sx) > 0.02 || Math.abs(sp.sy) > 0.02;
-              card.style.transform = active
-                ? `skewX(${sp.sx.toFixed(2)}deg) skewY(${sp.sy.toFixed(2)}deg)`
-                : "none";
-            }
           }
         }
       }
@@ -392,58 +359,13 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
     let rafId = 0;
     let lastCardIdx: number | null = null;
-    let prevX: number | null = null;
-    let prevY: number | null = null;
-
-    const impulseCards = (
-      cursorX: number,
-      dx: number,
-      dy: number,
-    ) => {
-      const track = trackRef.current;
-      const springs = cardSpringsRef.current;
-      if (!track || springs.length === 0) return;
-
-      const cards = track.querySelectorAll<HTMLElement>(".ap-stair-card");
-      const vpW = Math.max(1, window.innerWidth);
-      const speed = Math.min(90, Math.hypot(dx, dy));
-      if (speed < 1.5) return;
-
-      for (let i = 0; i < cards.length; i++) {
-        const sp = springs[i];
-        if (!sp) continue;
-        const rect = cards[i].getBoundingClientRect();
-        if (rect.right < -200 || rect.left > vpW + 200) continue;
-
-        const cardCenter = rect.left + rect.width / 2;
-        const dist = (cardCenter - cursorX) / vpW;
-        // Proximity ripple + alternating sign phase so neighboring cards fan \ / \ like cloth!
-        const proximity = Math.exp(-dist * dist * 2.8);
-        const phase = i % 2 === 0 ? 1 : -0.78;
-        const skewImpulseX = (dx * -1.45) * (0.45 + proximity * 0.95);
-        const skewImpulseY =
-          (dx * 0.62 * phase + dy * 0.45) * (0.4 + proximity * 0.95);
-
-        sp.sxv = Math.max(-130, Math.min(130, sp.sxv + skewImpulseX));
-        sp.syv = Math.max(-72, Math.min(72, sp.syv + skewImpulseY));
-      }
-    };
 
     const onMove = (event: MouseEvent | PointerEvent) => {
       if (!pointerTargetRef.current.visible) {
         pointerPosRef.current.x = event.clientX;
         pointerPosRef.current.y = event.clientY;
         pointerTargetRef.current.visible = true;
-        prevX = event.clientX;
-        prevY = event.clientY;
         setCursorVisible(true);
-      } else if (!reducedMotion && prevX !== null && prevY !== null) {
-        const dx = event.clientX - prevX;
-        const dy = event.clientY - prevY;
-        prevX = event.clientX;
-        prevY = event.clientY;
-        if (Math.abs(dx) > 0.5) lastMoveDxRef.current = dx;
-        impulseCards(event.clientX, dx, dy);
       }
       pointerTargetRef.current.x = event.clientX;
       pointerTargetRef.current.y = event.clientY;
@@ -451,10 +373,9 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
     const onLeaveDoc = () => {
       pointerTargetRef.current.visible = false;
-      prevX = null;
-      prevY = null;
       setCursorVisible(false);
       hoverPauseRef.current = false;
+      hoveredIdxRef.current = null;
       layer.dataset.onDark = "false";
       if (lastCardIdx !== null) {
         lastCardIdx = null;
@@ -474,7 +395,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       pos.y += (target.y - pos.y) * ease;
       layer.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
 
-      // Live hit-test visible image (for tag + pause) & dark ink (for crisp Azure Mist dot)
+      // Live hit-test visible image (for bubble zoom + pause + service tag) & dark ink (for dot contrast)
       if (target.visible) {
         const hit = document.elementFromPoint(target.x, target.y);
         const onDarkSurface = Boolean(
@@ -489,25 +410,20 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
             : -1;
           const resolved = Number.isFinite(nextIdx) && nextIdx >= 0 ? nextIdx : null;
           if (resolved !== lastCardIdx) {
-            if (resolved !== null && !reducedMotion) {
-              const dir = lastMoveDxRef.current >= 0 ? 1 : -1;
-              const sp = cardSpringsRef.current[resolved];
-              if (sp) {
-                sp.sxv = Math.max(-130, Math.min(130, sp.sxv + dir * -42));
-                sp.syv = Math.max(-72, Math.min(72, sp.syv + dir * 24));
-              }
-            }
             lastCardIdx = resolved;
+            hoveredIdxRef.current = resolved;
             hoverPauseRef.current = resolved !== null;
             setHoveredCardIdx(resolved);
           }
         } else if (lastCardIdx !== null) {
           lastCardIdx = null;
+          hoveredIdxRef.current = null;
           hoverPauseRef.current = false;
           setHoveredCardIdx(null);
         }
       } else if (lastCardIdx !== null) {
         lastCardIdx = null;
+        hoveredIdxRef.current = null;
         hoverPauseRef.current = false;
         setHoveredCardIdx(null);
       }
