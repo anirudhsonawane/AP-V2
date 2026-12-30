@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SHOWCASE_SERVICES } from "../../data/services";
+import { startScramble } from "../../utils/scramble";
+import { CustomCursor } from "../cursor/CustomCursor";
+import { MorphMenu } from "../menu/MorphMenu";
 import { PixelWordmark } from "./PixelWordmark";
 import "./HomeShowcase.css";
 
@@ -11,89 +14,18 @@ interface HomeShowcaseProps {
 
 const EYEBROW_TEXT = "AYUSH PHARMA & ENGINEERING©";
 const BADGE_TEXT = "View Services";
-const UPPER_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const LOWER_GLYPHS = "abcdefghijklmnopqrstuvwxyz";
-
-function randomGlyph(ch: string, forceUpper = false) {
-  if (ch === " " || ch === "©" || ch === "&" || ch === "·" || ch === "-") {
-    return ch;
-  }
-  const isUpper = forceUpper || (ch === ch.toUpperCase() && ch !== ch.toLowerCase());
-  const pool = isUpper ? UPPER_GLYPHS : LOWER_GLYPHS;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-function startScramble(
-  el: HTMLElement | null,
-  target: string,
-  durationMs: number,
-  reducedMotion: boolean,
-  forceUpper = false,
-): () => void {
-  if (!el) return () => {};
-  if (reducedMotion) {
-    el.textContent = target;
-    return () => {};
-  }
-
-  const thresholds = Array.from(target, (ch) =>
-    ch === " " || ch === "©" || ch === "&" || ch === "·" || ch === "-"
-      ? 0
-      : 0.16 + Math.random() * 0.8,
-  );
-  const current = Array.from(target, (ch) => randomGlyph(ch, forceUpper));
-  const start = performance.now();
-  let lastSwap = 0;
-  let raf = 0;
-
-  el.textContent = current.join("");
-
-  const step = (now: number) => {
-    const p = Math.min(1, (now - start) / durationMs);
-    const shouldSwap = now - lastSwap >= 38;
-    if (shouldSwap) lastSwap = now;
-
-    for (let i = 0; i < target.length; i++) {
-      const ch = target[i];
-      if (
-        ch === " " ||
-        ch === "©" ||
-        ch === "&" ||
-        ch === "·" ||
-        ch === "-" ||
-        p >= thresholds[i]
-      ) {
-        current[i] = ch;
-      } else if (shouldSwap) {
-        current[i] = randomGlyph(ch, forceUpper);
-      }
-    }
-    el.textContent = current.join("");
-    if (p < 1) {
-      raf = requestAnimationFrame(step);
-    } else {
-      el.textContent = target;
-    }
-  };
-
-  raf = requestAnimationFrame(step);
-  return () => cancelAnimationFrame(raf);
-}
 
 export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
-  const [cursorVisible, setCursorVisible] = useState(false);
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
   const eyebrowRef = useRef<HTMLParagraphElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const cursorLayerRef = useRef<HTMLDivElement>(null);
-  const badgeTextRef = useRef<HTMLSpanElement>(null);
   const titleRefs = useRef<(HTMLHeadingElement | null)[]>([]);
   const catRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
   const menuOpenRef = useRef(false);
   const revealedRef = useRef(revealed);
   const scrollTargetRef = useRef(0);
@@ -102,18 +34,19 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
   const hoverPauseRef = useRef(false);
   const speedMultRef = useRef(1);
   const scrambleFnRef = useRef<(() => void) | null>(null);
-  const menuCloseTimerRef = useRef<number | null>(null);
-  const pointerTargetRef = useRef({ x: -100, y: -100, visible: false });
-  const pointerPosRef = useRef({ x: -100, y: -100 });
-
 
   menuOpenRef.current = menuOpen;
   revealedRef.current = revealed;
 
+  const handleHoverCardChange = useCallback((idx: number | null) => {
+    hoverPauseRef.current = idx !== null;
+    setHoveredCardIdx(idx);
+  }, []);
+
   // Double the 7 services for seamless infinite horizontal looping
   const loopItems = [...SHOWCASE_SERVICES, ...SHOWCASE_SERVICES];
 
-  // Infinite continuous auto-scrolling staircase carousel + wheel/drag momentum skew & inner parallax
+  // Infinite continuous auto-scrolling staircase carousel + position-based bottom auto-crop
   useEffect(() => {
     const viewport = carouselRef.current;
     const track = trackRef.current;
@@ -142,16 +75,14 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       track.querySelectorAll<HTMLImageElement>(".ap-stair-img"),
     );
 
-    const applyCrop = (
-      idx: number,
-      cropBottomPct: number,
-    ) => {
+    const applyCrop = (idx: number, cropBottomPct: number) => {
       const media = mediaNodes[idx];
       if (!media) return;
       const clipVal = `inset(0px 0px ${cropBottomPct.toFixed(2)}% 0px)`;
       media.style.clipPath = clipVal;
-      (media.style as CSSStyleDeclaration & { webkitClipPath?: string }).webkitClipPath =
-        clipVal;
+      (
+        media.style as CSSStyleDeclaration & { webkitClipPath?: string }
+      ).webkitClipPath = clipVal;
       const caption = captionNodes[idx];
       if (caption && fullMediaH > 0) {
         const visiblePx = fullMediaH * (1 - cropBottomPct / 100);
@@ -162,13 +93,16 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     const measure = () => {
       halfWidth = track.scrollWidth / 2;
       const bandH = viewport.clientHeight;
-      // Keep every card image elongated at full band height (98%) so entering right card runs long & tall
+      // Keep every card elongated at full band height (98%) so entering right card runs long & tall
       fullMediaH = Math.max(240, Math.round(bandH * 0.98));
       for (let i = 0; i < mediaNodes.length; i++) {
         mediaNodes[i].style.height = `${fullMediaH}px`;
         if (reducedMotion) {
           const factor = Number(mediaNodes[i].dataset.factor || "0.8");
-          const staticCrop = Math.max(0, Math.min(52, (1 - factor / 0.98) * 100));
+          const staticCrop = Math.max(
+            0,
+            Math.min(52, (1 - factor / 0.98) * 100),
+          );
           applyCrop(i, staticCrop);
         }
       }
@@ -178,7 +112,6 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     window.addEventListener("resize", measure);
 
     const onWheel = (event: WheelEvent) => {
-      // Allow vertical wheel anywhere on the non-scrolling homepage to glide horizontally
       if (menuOpenRef.current) return;
       const delta =
         Math.abs(event.deltaX) > Math.abs(event.deltaY)
@@ -197,7 +130,8 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging) return;
-      scrollTargetRef.current = dragStartTarget - (event.clientX - dragStartX) * 1.35;
+      scrollTargetRef.current =
+        dragStartTarget - (event.clientX - dragStartX) * 1.35;
     };
 
     const onPointerUp = () => {
@@ -225,7 +159,12 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         speedMultRef.current = 0;
       }
 
-      if (!reducedMotion && revealedRef.current && !dragging && speedMultRef.current > 0) {
+      if (
+        !reducedMotion &&
+        revealedRef.current &&
+        !dragging &&
+        speedMultRef.current > 0
+      ) {
         const baseSpeed = Math.min(165, Math.max(105, window.innerWidth * 0.12));
         const advance = baseSpeed * speedMultRef.current * dt;
         scrollTargetRef.current += advance;
@@ -250,12 +189,12 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         track.style.transform = `translate3d(${-wrapped}px, 0, 0) skewX(${totalSkew.toFixed(2)}deg)`;
 
         if (wordmarkRef.current && !reducedMotion) {
-          // Dedicated dramatic scroll-linked skew on AYUSH (matches 10:40 PM ref:
-          // leans / forward when scrolling down/right, \ backward when scrolling up/left,
-          // springs straight to 0° when stopped, while "pharma & engineering" stays grounded!)
+          // Dedicated dramatic scroll-linked skew on AYUSH (grounded "pharma & engineering" below)
           const targetWmSkew =
-            Math.max(-18, Math.min(18, diff * -0.058)) + entranceSkewRef.current * 1.1;
-          wmSkewCurrent += (targetWmSkew - wmSkewCurrent) * (1 - Math.exp(-7.2 * dt));
+            Math.max(-18, Math.min(18, diff * -0.058)) +
+            entranceSkewRef.current * 1.1;
+          wmSkewCurrent +=
+            (targetWmSkew - wmSkewCurrent) * (1 - Math.exp(-7.2 * dt));
           const clampedWmSkew = Math.max(-18, Math.min(18, wmSkewCurrent));
           wordmarkRef.current.style.transform =
             Math.abs(clampedWmSkew) > 0.04
@@ -263,7 +202,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
               : "none";
         }
 
-        // Smooth position-based bottom auto-crop + parallax (images stay clean & un-zoomed)
+        // Smooth position-based bottom auto-crop + inner horizontal parallax
         if (!reducedMotion) {
           const vpW = Math.max(1, window.innerWidth);
           const vpCenter = vpW / 2;
@@ -280,7 +219,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
             img.style.transform = `translate3d(${shiftPct.toFixed(2)}%, 0, 0) scale(1.18)`;
 
             // Elongated dramatic staircase step: entering right card is longest (~98% bandH),
-            // stepping clearly shorter -> shorter toward the left edge (down to ~46% bandH)
+            // stepping clearly shorter -> shortest toward the left edge (down to ~46% bandH)
             const halfCard = rect.width / 2;
             const u = Math.max(
               0,
@@ -333,112 +272,16 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     }
   }, [revealed]);
 
-  // Smooth trailing diamond cursor dot + live hit-testing against moving cards (works even if cursor is still)
+  // Scramble hovered card title & category right below its live cropped bottom edge
   useEffect(() => {
-    const finePointer = window.matchMedia(
-      "(hover: hover) and (pointer: fine)",
-    ).matches;
-    if (!finePointer) return;
-
-    const layer = cursorLayerRef.current;
-    if (!layer) return;
+    if (hoveredCardIdx === null) return;
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-
-    let rafId = 0;
-    let lastCardIdx: number | null = null;
-
-    const onMove = (event: MouseEvent | PointerEvent) => {
-      if (!pointerTargetRef.current.visible) {
-        pointerPosRef.current.x = event.clientX;
-        pointerPosRef.current.y = event.clientY;
-        pointerTargetRef.current.visible = true;
-        setCursorVisible(true);
-      }
-      pointerTargetRef.current.x = event.clientX;
-      pointerTargetRef.current.y = event.clientY;
-    };
-
-    const onLeaveDoc = () => {
-      pointerTargetRef.current.visible = false;
-      setCursorVisible(false);
-      hoverPauseRef.current = false;
-      layer.dataset.onDark = "false";
-      if (lastCardIdx !== null) {
-        lastCardIdx = null;
-        setHoveredCardIdx(null);
-      }
-    };
-
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("mousemove", onMove, { passive: true });
-    document.addEventListener("pointerleave", onLeaveDoc);
-
-    const tickCursor = () => {
-      const target = pointerTargetRef.current;
-      const pos = pointerPosRef.current;
-      const ease = reducedMotion ? 1 : 0.22;
-      pos.x += (target.x - pos.x) * ease;
-      pos.y += (target.y - pos.y) * ease;
-      layer.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
-
-      // Live hit-test visible image (for tag + pause) & dark ink (for crisp Azure Mist dot)
-      if (target.visible) {
-        const hit = document.elementFromPoint(target.x, target.y);
-        const onDarkSurface = Boolean(hit?.closest(".ap-morph-menu"));
-        layer.dataset.onDark = onDarkSurface ? "true" : "false";
-
-        if (!menuOpenRef.current) {
-          const mediaEl = hit?.closest<HTMLElement>(".ap-stair-media");
-          const nextIdx = mediaEl
-            ? Number(mediaEl.dataset.cardIdx ?? "-1")
-            : -1;
-          const resolved = Number.isFinite(nextIdx) && nextIdx >= 0 ? nextIdx : null;
-          if (resolved !== lastCardIdx) {
-            lastCardIdx = resolved;
-            hoverPauseRef.current = resolved !== null;
-            setHoveredCardIdx(resolved);
-          }
-        } else if (lastCardIdx !== null) {
-          lastCardIdx = null;
-          hoverPauseRef.current = false;
-          setHoveredCardIdx(null);
-        }
-      } else if (lastCardIdx !== null) {
-        lastCardIdx = null;
-        hoverPauseRef.current = false;
-        setHoveredCardIdx(null);
-      }
-
-      rafId = requestAnimationFrame(tickCursor);
-    };
-
-    rafId = requestAnimationFrame(tickCursor);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("mousemove", onMove);
-      document.removeEventListener("pointerleave", onLeaveDoc);
-    };
-  }, []);
-
-  // Scramble floating "View service" badge + hovered card title/category on enter
-  useEffect(() => {
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    if (hoveredCardIdx === null) {
-      if (badgeTextRef.current) badgeTextRef.current.textContent = BADGE_TEXT;
-      return;
-    }
-
     const item = SHOWCASE_SERVICES[hoveredCardIdx % SHOWCASE_SERVICES.length];
+
     const cancels = [
-      startScramble(badgeTextRef.current, BADGE_TEXT, 480, reducedMotion),
       startScramble(
         titleRefs.current[hoveredCardIdx],
         item.title.toUpperCase(),
@@ -488,39 +331,9 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     };
   }, [revealed]);
 
-  // Outside click / Escape to close floating bottom-right menu card
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !menuRef.current?.contains(event.target)
-      ) {
-        setMenuOpen(false);
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
-    return () => {
-      if (menuCloseTimerRef.current !== null) {
-        window.clearTimeout(menuCloseTimerRef.current);
-      }
-    };
-  }, []);
-
   return (
     <div className={`ap-home ${revealed ? "is-revealed" : ""}`}>
-      {/* Fixed top-right AP mark */}
+      {/* Fixed top-right AP mark (click replays intro) */}
       <button
         type="button"
         className="ap-corner-mark"
@@ -529,7 +342,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         title="Replay intro"
       />
 
-      {/* Top 62%: Infinite Staircase Horizontal Services Carousel */}
+      {/* Top 63%: Elongated Infinite Staircase Horizontal Services Carousel */}
       <div
         ref={carouselRef}
         className="ap-carousel"
@@ -579,7 +392,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         </div>
       </div>
 
-      {/* Bottom 38%: ChainGPT Labs-style interactive pixel-block A◆YUSH wordmark + scramble intro */}
+      {/* Bottom 37%: Monumental AYUSH + Surgena subtitle & auge-matched intro copy */}
       <section className="ap-bottom" aria-label="Brand overview">
         <PixelWordmark wordmarkRef={wordmarkRef} />
 
@@ -590,22 +403,34 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
           <p ref={eyebrowRef} className="ap-intro-eyebrow" />
           <p style={{ margin: 0 }}>
             <span className="ap-intro-line-mask">
-              <span className="ap-intro-line" style={{ transitionDelay: "0.08s" }}>
+              <span
+                className="ap-intro-line"
+                style={{ transitionDelay: "0.08s" }}
+              >
                 An ISO 9001:2015 certified CQV &amp; validation
               </span>
             </span>
             <span className="ap-intro-line-mask">
-              <span className="ap-intro-line" style={{ transitionDelay: "0.16s" }}>
+              <span
+                className="ap-intro-line"
+                style={{ transitionDelay: "0.16s" }}
+              >
                 partner delivering airflow visualisation,
               </span>
             </span>
             <span className="ap-intro-line-mask">
-              <span className="ap-intro-line" style={{ transitionDelay: "0.24s" }}>
+              <span
+                className="ap-intro-line"
+                style={{ transitionDelay: "0.24s" }}
+              >
                 media fill, pure steam, HVAC, thermal
               </span>
             </span>
             <span className="ap-intro-line-mask">
-              <span className="ap-intro-line" style={{ transitionDelay: "0.32s" }}>
+              <span
+                className="ap-intro-line"
+                style={{ transitionDelay: "0.32s" }}
+              >
                 mapping &amp; CSV across India since 2012.
               </span>
             </span>
@@ -613,86 +438,15 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
         </div>
       </section>
 
-      {/* Single Morphing Dusk Blue Menu Box (exact auge-xp.com 10:47 PM open/close timing) */}
-      <div
-        ref={menuRef}
-        className={`ap-morph-menu ${menuOpen ? "is-open" : ""}`}
-        onPointerEnter={(event) => {
-          if (menuCloseTimerRef.current !== null) {
-            window.clearTimeout(menuCloseTimerRef.current);
-            menuCloseTimerRef.current = null;
-          }
-          if (event.pointerType === "mouse") setMenuOpen(true);
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== "mouse") return;
-          if (menuCloseTimerRef.current !== null) {
-            window.clearTimeout(menuCloseTimerRef.current);
-          }
-          menuCloseTimerRef.current = window.setTimeout(() => {
-            setMenuOpen(false);
-            menuCloseTimerRef.current = null;
-          }, 90);
-        }}
-      >
-        <nav
-          className="ap-morph-nav"
-          aria-label="Primary navigation"
-          aria-hidden={!menuOpen}
-        >
-          <div className="ap-morph-group">
-            <button
-              type="button"
-              className="ap-morph-link"
-              tabIndex={menuOpen ? 0 : -1}
-              onClick={() => setMenuOpen(false)}
-            >
-              Services
-            </button>
-            <button
-              type="button"
-              className="ap-morph-link"
-              tabIndex={menuOpen ? 0 : -1}
-              onClick={() => setMenuOpen(false)}
-            >
-              About
-            </button>
-            <a
-              href="mailto:info@ayushpharmaeng.com"
-              className="ap-morph-link"
-              tabIndex={menuOpen ? 0 : -1}
-              onClick={() => setMenuOpen(false)}
-            >
-              Let’s talk
-            </a>
-          </div>
-        </nav>
+      {/* Standalone Morphing Menu module (src/components/menu) */}
+      <MorphMenu isOpen={menuOpen} onOpenChange={setMenuOpen} />
 
-        <button
-          type="button"
-          className="ap-morph-trigger"
-          aria-expanded={menuOpen}
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          <span className="ap-morph-bars" aria-hidden="true">
-            <span className="ap-morph-bar ap-morph-bar--top" />
-            <span className="ap-morph-bar ap-morph-bar--bottom" />
-          </span>
-        </button>
-      </div>
-
-      {/* Cursor-following trailing diamond + expanding "View service" badge */}
-      <div
-        ref={cursorLayerRef}
-        className={`ap-cursor-layer ${cursorVisible ? "is-visible" : ""} ${hoveredCardIdx !== null ? "is-card-active" : ""}`}
-        aria-hidden="true"
-      >
-        <span className="ap-cursor-dot" />
-        <span className="ap-cursor-badge">
-          <span ref={badgeTextRef}>{BADGE_TEXT}</span>
-        </span>
-      </div>
+      {/* Standalone Trailing Cursor & Hover Badge module (src/components/cursor) */}
+      <CustomCursor
+        badgeText={BADGE_TEXT}
+        suspended={menuOpen}
+        onHoverCardChange={handleHoverCardChange}
+      />
 
       {/* Fixed Minimal Bottom Bar */}
       <footer className="ap-bottom-bar">

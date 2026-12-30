@@ -1,0 +1,180 @@
+/* =========================================
+   AP-V2 — SINGLE MORPHING MENU BOX
+   Standalone module (outside /home)
+========================================= */
+
+.ap-morph-menu {
+  position: fixed;
+  right: clamp(20px, 2.4vw, 32px);
+  bottom: 62px;
+  z-index: 80;
+  width: 68px;
+  height: 46px;
+  border-radius: 3px;
+  background: var(--dusk-blue);
+  overflow: hidden;
+  box-shadow: 0 14px 32px -12px rgba(22, 51, 88, 0.52);
+  /* Snappy close speed matching reference (~0.28s) */
+  transition:
+    width 0.28s cubic-bezier(0.76, 0, 0.24, 1),
+    height 0.28s cubic-bezier(0.76, 0, 0.24, 1),
+    border-radius 0.24s ease,
+    background-color 0.2s ease;
+  will-change: width, height;
+}
+
+.ap-morph-menu.is-open {
+  width: 248px;
+  height: 196px;
+  border-radius: 6px;
+  /* Crisp open speed matching reference (~0.32s) */
+  transition:
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+    border-radius 0.24s ease 0.06s,
+    background-color 0.2s ease;
+}
+
+/* Fixed full-size right-aligned nav so the morphing edge slices text crisply */
+.ap-morph-nav {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 248px;
+  height: 196px;
+  padding: 20px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.ap-morph-menu.is-open .ap-morph-nav {
+  pointer-events: auto;
+}
+
+/* Unified group slides in at once as the box opens (no per-link stagger) */
+.ap-morph-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  opacity: 0;
+  transform: translateX(18px);
+  transition:
+    opacity 0.14s ease,
+    transform 0.2s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.ap-morph-menu.is-open .ap-morph-group {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 0.24s ease 0.08s,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+}
+
+.ap-morph-link {
+  display: block;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--azure-mist);
+  text-decoration: none;
+  text-align: right;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: 2.15rem;
+  font-weight: 400;
+  letter-spacing: -0.028em;
+  line-height: 1.24;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-morph-link:hover {
+  opacity: 0.7;
+  transform: translateX(-6px);
+}
+
+/* Trigger sits over the closed 68x46 corner; pointer-events disabled while open */
+.ap-morph-trigger {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 68px;
+  height: 46px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ap-morph-menu.is-open .ap-morph-trigger {
+  pointer-events: none;
+}
+
+.ap-morph-bars {
+  position: relative;
+  width: 32px;
+  height: 11px;
+  display: block;
+}
+
+.ap-morph-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--azure-mist);
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Opposite-edge staggered redraw on close (top from RIGHT, bottom from LEFT) */
+.ap-morph-bar--top {
+  top: 0;
+  transform-origin: right center;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
+    opacity 0.1s ease 0.2s;
+}
+
+.ap-morph-bar--bottom {
+  top: 9px;
+  transform-origin: left center;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.27s,
+    opacity 0.1s ease 0.25s;
+}
+
+/* Instant wipe out right before box expands */
+.ap-morph-menu.is-open .ap-morph-bar--top {
+  transform-origin: right center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.12s ease 0s,
+    opacity 0.1s ease 0s;
+}
+
+.ap-morph-menu.is-open .ap-morph-bar--bottom {
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.12s ease 0.03s,
+    opacity 0.1s ease 0.03s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-morph-menu,
+  .ap-morph-group,
+  .ap-morph-bar,
+  .ap-morph-link {
+    transition: none;
+  }
+}
