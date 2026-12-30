@@ -163,7 +163,29 @@ export function Preloader({
       }, 200),
     );
 
-    // Phase 1b (500ms): Full balanced letter-by-letter decode + 000 -> 100 counter
+    // Build 3 unique random loading pause checkpoints per load/replay (e.g. 61 -> 84 -> 96 -> 100)
+    const randInt = (min: number, max: number) =>
+      Math.floor(min + Math.random() * (max - min + 1));
+    const cp0 = randInt(32, 44);
+    const cp1 = randInt(56, 68);
+    const cp2 = randInt(76, 88);
+    const cp3 = randInt(93, 98);
+
+    // Piecewise timeline relative to Phase 1b start (500ms):
+    // [startMs, endMs, fromVal, toVal, glitchOnHold]
+    const counterSegments = [
+      { start: 0, end: 1350, from: 0, to: cp0, glitch: false },
+      { start: 1350, end: 1850, from: cp0, to: cp1, glitch: false },
+      { start: 1850, end: 2070, from: cp1, to: cp1, glitch: true }, // Hold #1 + 0.22s glitch
+      { start: 2070, end: 2430, from: cp1, to: cp2, glitch: false },
+      { start: 2430, end: 2670, from: cp2, to: cp2, glitch: true }, // Hold #2 + 0.24s glitch
+      { start: 2670, end: 2990, from: cp2, to: cp3, glitch: false },
+      { start: 2990, end: 3190, from: cp3, to: cp3, glitch: true }, // Hold #3 + 0.20s glitch
+      { start: 3190, end: 3380, from: cp3, to: 100, glitch: false },
+    ];
+    const totalCounterMs = 3380;
+
+    // Phase 1b (500ms): Full balanced letter-by-letter decode + 3-stop realistic counter
     timers.push(
       window.setTimeout(() => {
         if (disposed) return;
@@ -171,13 +193,39 @@ export function Preloader({
         root.classList.add("is-counter-in");
 
         const cntStart = performance.now();
-        const cntDur = 2700;
+        let lastGlitch = false;
+
         const tickCounter = (now: number) => {
           if (disposed) return;
-          const p = Math.min(1, (now - cntStart) / cntDur);
-          const val = Math.floor(easeInOutCubic(p) * 100);
+          const elapsed = now - cntStart;
+
+          if (elapsed >= totalCounterMs) {
+            setCounterText("100");
+            if (lastGlitch) {
+              lastGlitch = false;
+              root.classList.remove("is-glitching");
+            }
+            return;
+          }
+
+          const seg =
+            counterSegments.find((s) => elapsed >= s.start && elapsed < s.end) ??
+            counterSegments[counterSegments.length - 1];
+          const localP =
+            seg.end > seg.start
+              ? Math.min(1, (elapsed - seg.start) / (seg.end - seg.start))
+              : 1;
+          const val = Math.round(
+            seg.from + (seg.to - seg.from) * easeInOutCubic(localP),
+          );
           setCounterText(String(val).padStart(3, "0"));
-          if (p < 1) counterRaf = requestAnimationFrame(tickCounter);
+
+          if (seg.glitch !== lastGlitch) {
+            lastGlitch = seg.glitch;
+            root.classList.toggle("is-glitching", seg.glitch);
+          }
+
+          counterRaf = requestAnimationFrame(tickCounter);
         };
         counterRaf = requestAnimationFrame(tickCounter);
       }, 500),
@@ -215,40 +263,17 @@ export function Preloader({
       }, 1850),
     );
 
-    // Phase 2b: Crisp CRT horizontal slit-slice glitch bursts matching auge-xp.com recording
-    // (same exact letters sliced & jittered horizontally — no random character replacement)
-    timers.push(
-      window.setTimeout(() => {
-        if (!disposed) root.classList.add("is-glitching");
-      }, 2180),
-    );
-    timers.push(
-      window.setTimeout(() => {
-        if (!disposed) root.classList.remove("is-glitching");
-      }, 2560),
-    );
-    timers.push(
-      window.setTimeout(() => {
-        if (!disposed) root.classList.add("is-glitching");
-      }, 2880),
-    );
-    timers.push(
-      window.setTimeout(() => {
-        if (!disposed) root.classList.remove("is-glitching");
-      }, 3260),
-    );
-
-    // Phase 3 (3420ms): Both words tuck smoothly upward through clip masks at 100
+    // Phase 3 (4120ms): Hold 100 razor-sharp briefly, then tuck both words up cleanly
     timers.push(
       window.setTimeout(() => {
         if (!disposed) {
           root.classList.remove("is-glitching");
           root.classList.add("is-exiting");
         }
-      }, 3420),
+      }, 4120),
     );
 
-    // Phase 4 (3920ms): Hide both text planes completely, notify homepage reveal,
+    // Phase 4 (4620ms): Hide both text planes completely, notify homepage reveal,
     // and peel the pure curved Dusk Blue wave off the top
     timers.push(
       window.setTimeout(() => {
@@ -278,7 +303,7 @@ export function Preloader({
           }
         };
         waveRaf = requestAnimationFrame(peelOut);
-      }, 3920),
+      }, 4620),
     );
 
     return () => {
