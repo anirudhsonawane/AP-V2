@@ -14,7 +14,7 @@
   justify-content: space-between;
   background: var(--azure-mist);
   color: var(--dusk-blue);
-  padding-bottom: 42px;
+  padding-bottom: 46px;
 }
 
 /* Fixed top-right AP mark (exact navbar logo alpha-masked) */
@@ -49,7 +49,7 @@
 /* === TOP 60%: INFINITE STAIRCASE CAROUSEL === */
 .ap-carousel {
   position: relative;
-  flex: 1 1 auto;
+  flex: 0 0 58%;
   width: 100%;
   min-height: 0;
   overflow: hidden;
@@ -232,25 +232,27 @@
 }
 
 /* === BOTTOM 40%: GIANT WORDMARK + SCRAMBLE INTRO === */
+/* === BOTTOM 42%: MONUMENTAL WORDMARK + AUGE-PROPORTIONED INTRO === */
 .ap-bottom {
   position: relative;
   z-index: 4;
+  flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.32fr) minmax(240px, 0.68fr);
-  gap: clamp(18px, 4vw, 56px);
+  grid-template-columns: minmax(0, 1.48fr) minmax(260px, 1fr);
+  gap: clamp(24px, 4.5vw, 72px);
   align-items: end;
-  padding: clamp(14px, 2vw, 24px) clamp(18px, 3vw, 34px) clamp(6px, 1vw, 12px);
+  padding: clamp(16px, 2.4vw, 28px) clamp(20px, 2.4vw, 32px) clamp(12px, 1.8vw, 22px);
 }
 
 .ap-wordmark {
   display: inline-flex;
   align-items: baseline;
   margin: 0;
-  font-family: "Helvetica Neue", "Arial Narrow", Impact, "Inter", Arial, sans-serif;
-  font-size: clamp(3.6rem, 12.2vw, 10.4rem);
-  font-weight: 900;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: clamp(3.8rem, 15.5vw, 14.8rem);
+  font-weight: 700;
   line-height: 0.82;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.028em;
   text-transform: uppercase;
   color: var(--dusk-blue);
   transform-origin: left bottom;
@@ -261,7 +263,7 @@
 .ap-wordmark--pixel {
   display: block;
   max-width: 100%;
-  margin: 0 0 2px -24px;
+  margin: 0 0 2px -28px;
 }
 
 .ap-wordmark-stack {
@@ -273,10 +275,10 @@
 
 .ap-wordmark-sub {
   display: block;
-  margin-top: -12px;
+  margin-top: -14px;
   padding-left: var(--ap-wm-pad-x, 28px);
   font-family: "Surgena", "Helvetica Neue", Arial, sans-serif;
-  font-size: clamp(0.95rem, 2.2vw, 1.85rem);
+  font-size: clamp(0.95rem, 2.05vw, 1.75rem);
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.085em;
@@ -313,17 +315,19 @@
 }
 
 .ap-intro {
-  max-width: 345px;
-  padding-bottom: 4px;
+  max-width: 315px;
+  align-self: center;
+  padding-bottom: 10px;
+  padding-right: 12px;
 }
 
 .ap-intro-eyebrow {
-  margin: 0 0 10px;
-  min-height: 16px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  margin: 0 0 16px;
+  min-height: 18px;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: clamp(0.88rem, 1.15vw, 1.08rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
   text-transform: uppercase;
   color: var(--dusk-blue);
 }
@@ -335,9 +339,12 @@
 
 .ap-intro-line {
   display: block;
-  font-size: clamp(0.82rem, 1.02vw, 0.94rem);
-  line-height: 1.48;
-  color: var(--dusk-muted);
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: clamp(0.92rem, 1.2vw, 1.16rem);
+  font-weight: 400;
+  line-height: 1.28;
+  letter-spacing: -0.008em;
+  color: var(--dusk-blue);
   transform: translateY(108%);
   transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -346,16 +353,16 @@
   transform: translateY(0%);
 }
 
-/* === FLOATING BOTTOM-RIGHT DUSK BLUE MENU === */
+/* === FLOATING BOTTOM-RIGHT DUSK BLUE MENU (matches auge-xp.com size & elevation) === */
 .ap-fab-wrap {
   position: fixed;
-  right: clamp(16px, 2.6vw, 32px);
-  bottom: 44px;
+  right: clamp(20px, 2.4vw, 32px);
+  bottom: 62px;
   z-index: 80;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 10px;
 }
 
 .ap-fab-card {
@@ -428,10 +435,10 @@
 }
 
 .ap-fab-btn {
-  width: 60px;
-  height: 40px;
+  width: 68px;
+  height: 46px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--dusk-blue);
   cursor: pointer;
   display: grid;
@@ -444,13 +451,13 @@
 
 .ap-fab-btn:hover {
   background: var(--dusk-blue-hover);
-  transform: scale(1.16);
+  transform: scale(1.12);
 }
 
 .ap-fab-lines {
   position: relative;
-  width: 24px;
-  height: 10px;
+  width: 32px;
+  height: 11px;
 }
 
 .ap-fab-lines span {
@@ -465,20 +472,20 @@
 }
 
 .ap-fab-lines span:first-child {
-  top: 1px;
+  top: 0;
 }
 
 .ap-fab-lines span:last-child {
-  top: 7px;
+  top: 9px;
 }
 
 .ap-fab-wrap.is-open .ap-fab-lines span:first-child {
-  top: 4px;
+  top: 4.5px;
   transform: rotate(45deg);
 }
 
 .ap-fab-wrap.is-open .ap-fab-lines span:last-child {
-  top: 4px;
+  top: 4.5px;
   transform: rotate(-45deg);
 }
 
@@ -493,13 +500,14 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 11px clamp(18px, 3vw, 34px);
-  font-size: 0.64rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  padding: 14px clamp(20px, 2.4vw, 32px);
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--dusk-blue);
-  opacity: 0.85;
+  opacity: 0.92;
 }
 
 .ap-bottom-bar a {

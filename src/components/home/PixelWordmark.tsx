@@ -57,14 +57,13 @@ export function PixelWordmark({ wordmarkRef }: PixelWordmarkProps) {
     };
 
     const INK_COLOR = "#26538d";
-    const FONT_STACK =
-      '"Helvetica Neue", "Arial Narrow", Impact, "Inter", Arial, sans-serif';
+    const FONT_STACK = '"Helvetica Neue", "Inter", Arial, sans-serif';
 
     const buildWordmark = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       const fontSize = Math.max(
-        52,
-        Math.min(168, Math.round(window.innerWidth * 0.125)),
+        60,
+        Math.min(238, Math.round(window.innerWidth * 0.155)),
       );
       const padX = 28;
       const padY = 22;
