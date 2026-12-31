@@ -152,8 +152,9 @@ export function AboutPage({
   const reelCueRef = useRef<HTMLSpanElement>(null);
 
   const s2Ref = useRef<HTMLElement>(null);
-  const s3Ref = useRef<HTMLElement>(null);
+  const s3Ref = useRef<HTMLDivElement>(null);
   const s3FrameRef = useRef<HTMLButtonElement>(null);
+  const s3VideoRef = useRef<HTMLVideoElement>(null);
   const s4Ref = useRef<HTMLElement>(null);
   const s4WavePathRef = useRef<SVGPathElement>(null);
   const s4EyebrowRef = useRef<HTMLSpanElement>(null);
@@ -432,14 +433,14 @@ export function AboutPage({
           const norm = gsap.utils.clamp(-1, 1, rawV / 1700);
           const mag = Math.abs(norm);
 
-          // Staggered elastic row ripple + subtle jelly skew/stretch on words & photo/video boxes
-          rowYTo.forEach((fn, i) => fn(norm * -22 * (rowFactors[i] ?? 1)));
-          wordSkewTo.forEach((fn, i) => fn(norm * 2.8 * (skewSigns[i] ?? 1)));
-          boxSkewTo.forEach((fn, i) => fn(norm * -1.8 * (skewSigns[i] ?? 1)));
-          boxScaleYTo.forEach((fn) => fn(1 + mag * 0.045));
+          // Refined subtle elastic ripple (fluid, never jittery!)
+          rowYTo.forEach((fn, i) => fn(norm * -12 * (rowFactors[i] ?? 1)));
+          wordSkewTo.forEach((fn, i) => fn(norm * 1.65 * (skewSigns[i] ?? 1)));
+          boxSkewTo.forEach((fn, i) => fn(norm * -1.1 * (skewSigns[i] ?? 1)));
+          boxScaleYTo.forEach((fn) => fn(1 + mag * 0.025));
 
-          // Liquid curved wave edge bows opposite scroll direction like jelly
-          const sag = gsap.utils.clamp(-0.26, 0.34, norm * 0.3);
+          // Liquid curved wave edge bows gently opposite scroll direction
+          const sag = gsap.utils.clamp(-0.18, 0.22, norm * 0.18);
           if (s4WavePathRef.current) {
             gsap.killTweensOf(s4WavePathRef.current);
             s4WavePathRef.current.setAttribute(
@@ -556,27 +557,33 @@ export function AboutPage({
         );
       });
 
-      // 6. Section 3 — Pinned Showreel reveal (exact 4.37.13 PM 00:04 -> 00:07 hold & expansion!)
-      if (s3FrameRef.current) {
+      // 6. Seamless full-bleed Showreel pin inside the curved Dusk Blue band (exact 4.37.13 PM flow!)
+      if (s3FrameRef.current && s3VideoRef.current) {
         gsap.fromTo(
-          s3FrameRef.current,
-          { scale: 0.88, borderRadius: "6px" },
+          s3VideoRef.current,
+          { scale: 1.09 },
           {
             scale: 1,
-            borderRadius: "0px",
-            ease: "power2.out",
+            ease: "none",
             scrollTrigger: {
               trigger: s3,
               start: "top top",
-              end: "+=55%",
+              end: "+=45%",
               pin: true,
-              scrub: 0.6,
+              scrub: 0.55,
               anticipatePin: 1,
-              onEnter: replayReelCue,
-              onEnterBack: replayReelCue,
             },
           },
         );
+      }
+
+      if (reelCueRef.current) {
+        ScrollTrigger.create({
+          trigger: reelCueRef.current,
+          start: "top 92%",
+          onEnter: replayReelCue,
+          onEnterBack: replayReelCue,
+        });
       }
 
       // 7. Section 4 ABOUT US scrambles + live top/bottom dark-band color inversion
@@ -915,61 +922,28 @@ export function AboutPage({
               <span data-glyph="E">E</span>
             </p>
           </div>
+          {/* Centered PLAY SHOWREEL cue directly below Row 4 on the same canvas */}
+          <div className="ap-s2-reel-cue">
+            <button
+              type="button"
+              className="ap-s3-cue-btn"
+              onClick={() => setReelOpen(true)}
+              onMouseEnter={replayReelCue}
+            >
+              <span ref={reelCueRef} className="ap-s3-cue">
+                {REEL_CUE_LABEL}
+              </span>
+            </button>
+          </div>
         </div>
       </section>
 
       {/* =========================================
-          SECTION 3 — PLAY SHOWREEL + VIDEO STAGE
+          SECTIONS 3 & 4 — ONE CONTINUOUS CURVED DUSK BLUE BAND
+          Matches 4.37.13 PM 00:04 -> 00:09 exactly:
+          Curved top edge -> Full-bleed Showreel -> ABOUT US + 2×2 Capabilities
       ========================================= */}
-      <section ref={s3Ref} className="ap-about-s3" aria-label="Company showreel">
-        <button
-          type="button"
-          className="ap-s3-cue-btn"
-          onClick={() => setReelOpen(true)}
-          onMouseEnter={replayReelCue}
-        >
-          <span ref={reelCueRef} className="ap-s3-cue">
-            {REEL_CUE_LABEL}
-          </span>
-        </button>
-
-        <button
-          ref={s3FrameRef}
-          type="button"
-          className="ap-s3-video-frame"
-          data-card-idx={0}
-          onClick={() => setReelOpen(true)}
-          aria-label="Play Ayush Pharma & Engineering showreel"
-        >
-          <video
-            src="/assets/about/about-showreel.mp4"
-            poster="/assets/services/airflow.jpg"
-            className="ap-s3-video"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-          />
-          <span className="ap-s3-scrim" aria-hidden="true" />
-          <div className="ap-s3-overlay" aria-hidden="true">
-            <img
-              src="/assets/brand/ap-white.png"
-              alt=""
-              className="ap-s3-mark"
-              draggable={false}
-            />
-            <span className="ap-s3-title">AYUSH</span>
-            <span className="ap-s3-sub">Engineering</span>
-          </div>
-        </button>
-      </section>
-
-      {/* =========================================
-          SECTION 4 — ABOUT US & CAPABILITIES
-          Curved Transition Colour (#26538d Dusk Blue) wave band
-      ========================================= */}
-      <section ref={s4Ref} className="ap-about-s4" aria-label="About Us and capabilities">
+      <section ref={s4Ref} className="ap-about-s4" aria-label="Showreel and About Us">
         <svg
           className="ap-wave-cap ap-wave-cap--dusk"
           viewBox="0 0 1 1"
@@ -983,6 +957,42 @@ export function AboutPage({
           />
         </svg>
 
+        {/* Pinned full-bleed Showreel stage seamlessly inside the curved band */}
+        <div ref={s3Ref} className="ap-s3-stage">
+          <button
+            ref={s3FrameRef}
+            type="button"
+            className="ap-s3-video-frame"
+            data-card-idx={0}
+            onClick={() => setReelOpen(true)}
+            aria-label="Play Ayush Pharma & Engineering showreel"
+          >
+            <video
+              ref={s3VideoRef}
+              src="/assets/about/about-showreel.mp4"
+              poster="/assets/services/airflow.jpg"
+              className="ap-s3-video"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+            />
+            <span className="ap-s3-scrim" aria-hidden="true" />
+            <div className="ap-s3-overlay" aria-hidden="true">
+              <img
+                src="/assets/brand/ap-white.png"
+                alt=""
+                className="ap-s3-mark"
+                draggable={false}
+              />
+              <span className="ap-s3-title">AYUSH</span>
+              <span className="ap-s3-sub">Engineering</span>
+            </div>
+          </button>
+        </div>
+
+        {/* ABOUT US + 2×2 Capabilities + View all Services */}
         <div className="ap-s4-inner">
           <div className="ap-s4-left">
             <span ref={s4EyebrowRef} className="ap-s4-eyebrow">
