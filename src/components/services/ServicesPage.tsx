@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SHOWCASE_SERVICES } from "../../data/services";
 import { startScramble } from "../../utils/scramble";
+import { CornerLogo } from "../brand/CornerLogo";
 import { CustomCursor } from "../cursor/CustomCursor";
 import { MorphMenu } from "../menu/MorphMenu";
 import "./ServicesPage.css";
@@ -685,16 +686,13 @@ export function ServicesPage({
         })}
       </div>
 
-      {/* Top-right AP mark returns home through curved transition */}
-      <button
-        type="button"
-        className="ap-srv-corner"
+      {/* Top-right AP mark with shared CRT slice-glitch hover (returns home via curved transition) */}
+      <CornerLogo
         onClick={onGoHome}
-        aria-label="Back to home"
+        ariaLabel="Back to home"
         title="Home"
-      >
-        <span className="ap-srv-corner-mask" aria-hidden="true" />
-      </button>
+        tone="adaptive"
+      />
 
       {/* Reused Morphing Menu & Custom Cursor */}
       <MorphMenu

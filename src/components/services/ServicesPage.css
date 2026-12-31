@@ -46,44 +46,7 @@
   -webkit-clip-path: url(#apSrvWaveClip);
 }
 
-/* Top-right AP mark (click returns home via curved transition) */
-.ap-srv-corner {
-  position: fixed;
-  top: clamp(16px, 2.4vw, 26px);
-  right: clamp(16px, 2.6vw, 32px);
-  z-index: 60;
-  width: clamp(42px, 3.6vw, 54px);
-  aspect-ratio: 864 / 608;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ap-srv-corner:hover {
-  transform: scale(1.06);
-}
-
-.ap-srv-corner-mask {
-  position: absolute;
-  inset: 0;
-  display: block;
-  background-color: var(--dusk-blue);
-  -webkit-mask-image: url("/assets/brand/ap-white.png");
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  -webkit-mask-size: contain;
-  mask-image: url("/assets/brand/ap-white.png");
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
-  transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ap-srv.is-top-dark .ap-srv-corner-mask {
-  background-color: var(--azure-mist);
-}
+/* Top-right AP mark lives in ../brand/CornerLogo (adaptive Dusk Blue <-> Azure Mist) */
 
 /* === LEFT-EDGE CURVED MINIATURE THUMBNAIL FILMSTRIP === */
 .ap-srv-thumbs {

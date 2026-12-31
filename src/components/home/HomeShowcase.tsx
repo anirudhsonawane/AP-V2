@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SHOWCASE_SERVICES } from "../../data/services";
 import { startScramble } from "../../utils/scramble";
+import { CornerLogo } from "../brand/CornerLogo";
 import { CustomCursor } from "../cursor/CustomCursor";
 import { MorphMenu } from "../menu/MorphMenu";
 import { PixelWordmark } from "./PixelWordmark";
@@ -354,22 +355,13 @@ export function HomeShowcase({
 
   return (
     <div className={`ap-home ${revealed ? "is-revealed" : ""}`}>
-      {/* Fixed top-right AP mark with crisp CRT slice-glitch hover (click replays intro) */}
-      <button
-        type="button"
-        className="ap-corner-mark"
+      {/* Fixed top-right AP mark with shared CRT slice-glitch hover (click replays intro) */}
+      <CornerLogo
         onClick={onReplayIntro}
-        aria-label="Ayush Pharma & Engineering — replay intro"
+        ariaLabel="Ayush Pharma & Engineering — replay intro"
         title="Replay intro"
-      >
-        <span className="ap-corner-base" aria-hidden="true" />
-        <span className="ap-corner-ghost" aria-hidden="true" />
-        <span className="ap-corner-slice ap-corner-slice--1" aria-hidden="true" />
-        <span className="ap-corner-slice ap-corner-slice--2" aria-hidden="true" />
-        <span className="ap-corner-slice ap-corner-slice--3" aria-hidden="true" />
-        <span className="ap-corner-slice ap-corner-slice--4" aria-hidden="true" />
-        <span className="ap-corner-slice ap-corner-slice--5" aria-hidden="true" />
-      </button>
+        tone="light"
+      />
 
       {/* Top 63%: Elongated Infinite Staircase Horizontal Services Carousel */}
       <div
