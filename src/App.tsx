@@ -17,8 +17,9 @@ function readInitialRoute(): RouteView {
 export default function App() {
   const initialRoute = readInitialRoute();
   const [playKey, setPlayKey] = useState(0);
-  const [showPreloader, setShowPreloader] = useState(initialRoute === "home");
-  const [revealed, setRevealed] = useState(initialRoute !== "home");
+  // Play the curved Dusk Blue preloader on refresh for both Home and Services
+  const [showPreloader, setShowPreloader] = useState(true);
+  const [revealed, setRevealed] = useState(false);
   const [route, setRoute] = useState<RouteView>(initialRoute);
   const [serviceStartIdx, setServiceStartIdx] = useState(0);
 
@@ -59,7 +60,8 @@ export default function App() {
     setServiceStartIdx(pending.serviceIdx);
     setShowPreloader(false);
     setRoute(pending.route);
-    setRevealed(true);
+    // Wait until the curved wave starts peeling up before firing the landing spin-in
+    setRevealed(false);
 
     const nextPath = pending.route === "services" ? "/services" : "/";
     if (window.location.pathname !== nextPath) {
@@ -94,6 +96,7 @@ export default function App() {
       ) : (
         <ServicesPage
           initialIndex={serviceStartIdx}
+          revealed={revealed}
           onGoHome={() => navigateWithWave("home")}
         />
       )}
@@ -102,6 +105,7 @@ export default function App() {
         triggerKey={txKey}
         label={txLabel}
         onMidpoint={handleTransitionMidpoint}
+        onPeelStart={() => setRevealed(true)}
       />
     </>
   );

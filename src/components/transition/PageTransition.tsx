@@ -9,6 +9,8 @@ interface PageTransitionProps {
   label: string;
   /** Fired right when the curved wave covers 100% of the screen so the page underneath can swap invisibly. */
   onMidpoint: () => void;
+  /** Fired right as the curved wave begins peeling upward off the top. */
+  onPeelStart?: () => void;
   /** Fired once the peel-out animation completes. */
   onComplete?: () => void;
 }
@@ -28,6 +30,7 @@ export function PageTransition({
   triggerKey,
   label,
   onMidpoint,
+  onPeelStart,
   onComplete,
 }: PageTransitionProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -36,8 +39,10 @@ export function PageTransition({
   const counterRef = useRef<HTMLSpanElement>(null);
 
   const onMidpointRef = useRef(onMidpoint);
+  const onPeelStartRef = useRef(onPeelStart);
   const onCompleteRef = useRef(onComplete);
   onMidpointRef.current = onMidpoint;
+  onPeelStartRef.current = onPeelStart;
   onCompleteRef.current = onComplete;
 
   useEffect(() => {
@@ -55,6 +60,7 @@ export function PageTransition({
 
     if (reducedMotion) {
       onMidpointRef.current();
+      onPeelStartRef.current?.();
       onCompleteRef.current?.();
       return;
     }
@@ -140,6 +146,7 @@ export function PageTransition({
             timers.push(
               window.setTimeout(() => {
                 if (disposed) return;
+                onPeelStartRef.current?.();
                 const peelStart = performance.now();
                 const peelDur = 480;
 

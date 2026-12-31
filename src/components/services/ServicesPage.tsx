@@ -9,11 +9,15 @@ import "./ServicesPage.css";
 interface ServicesPageProps {
   /** Initial active service index (0..6) when jumped from a home carousel card. */
   initialIndex?: number;
+  /** Flips true right as the preloader / transition wave starts peeling upward. */
+  revealed?: boolean;
   /** Navigate back to home (or trigger transition). */
   onGoHome: () => void;
 }
 
 const TOTAL = SHOWCASE_SERVICES.length;
+const LANDING_OFFSET = -3.1;
+const LANDING_DURATION_MS = 2150;
 
 function wrapSigned(offset: number, length: number): number {
   let o = ((offset % length) + length) % length;
@@ -48,6 +52,7 @@ const TITLE_LINES = SHOWCASE_SERVICES.map((item) => splitTitleLines(item.title))
  */
 export function ServicesPage({
   initialIndex = 0,
+  revealed = true,
   onGoHome,
 }: ServicesPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -72,10 +77,13 @@ export function ServicesPage({
   const cancelScramblesRef = useRef<Array<() => void>>([]);
 
   const targetPosRef = useRef(initialIndex);
-  const currentPosRef = useRef(initialIndex);
+  const currentPosRef = useRef(initialIndex + LANDING_OFFSET);
+  const cancelLandingRef = useRef<() => void>(() => {});
+  const revealedRef = useRef(revealed);
   const menuOpenRef = useRef(false);
   const lastActiveRef = useRef(initialIndex);
 
+  revealedRef.current = revealed;
   menuOpenRef.current = menuOpen;
 
   const triggerHoverScramble = useCallback((idx: number) => {
@@ -109,6 +117,7 @@ export function ServicesPage({
   }, []);
 
   const scrollToService = useCallback((targetServiceIdx: number) => {
+    cancelLandingRef.current();
     const current = targetPosRef.current;
     const baseWrapped = ((current % TOTAL) + TOTAL) % TOTAL;
     const delta = wrapSigned(targetServiceIdx - baseWrapped, TOTAL);
@@ -126,6 +135,19 @@ export function ServicesPage({
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
+    const landingFrom = initialIndex + LANDING_OFFSET;
+    const landingTo = initialIndex;
+    let landingActive = !reducedMotion;
+    let landingStartTime: number | null = null;
+
+    if (reducedMotion) {
+      currentPosRef.current = landingTo;
+      targetPosRef.current = landingTo;
+    } else {
+      currentPosRef.current = landingFrom;
+      targetPosRef.current = landingTo;
+    }
+
     let dragging = false;
     let dragStartY = 0;
     let dragStartTarget = 0;
@@ -133,8 +155,14 @@ export function ServicesPage({
     let bowCurrent = 0;
     let velSmooth = 0;
     let rafId = 0;
-    const mountTime = performance.now();
-    let lastTime = mountTime;
+    let lastTime = performance.now();
+
+    const cancelLanding = () => {
+      if (!landingActive) return;
+      landingActive = false;
+      targetPosRef.current = currentPosRef.current;
+    };
+    cancelLandingRef.current = cancelLanding;
 
     const setWavePath = (d: string) => {
       darkBand.setAttribute("d", d);
@@ -152,19 +180,22 @@ export function ServicesPage({
     };
 
     const onWheel = (event: WheelEvent) => {
-      if (menuOpenRef.current) return;
+      if (menuOpenRef.current || !revealedRef.current) return;
       event.preventDefault();
+      cancelLanding();
       targetPosRef.current += event.deltaY * 0.0046;
       scheduleSnap(220);
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      if (!revealedRef.current) return;
       if (
         event.target instanceof HTMLElement &&
         event.target.closest("button, a, .ap-morph-menu")
       ) {
         return;
       }
+      cancelLanding();
       if (snapTimer !== null) {
         window.clearTimeout(snapTimer);
         snapTimer = null;
@@ -187,10 +218,12 @@ export function ServicesPage({
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (menuOpenRef.current) return;
+      if (menuOpenRef.current || !revealedRef.current) return;
       if (event.key === "ArrowDown" || event.key === "PageDown") {
+        cancelLanding();
         targetPosRef.current = Math.round(targetPosRef.current) + 1;
       } else if (event.key === "ArrowUp" || event.key === "PageUp") {
+        cancelLanding();
         targetPosRef.current = Math.round(targetPosRef.current) - 1;
       }
     };
@@ -203,16 +236,41 @@ export function ServicesPage({
     window.addEventListener("keydown", onKeyDown);
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      const diff = targetPosRef.current - currentPosRef.current;
-      const lerp = reducedMotion ? 1 : 1 - Math.exp(-6.8 * dt);
-      currentPosRef.current += diff * lerp;
+      let motionSignal = 0;
+
+      if (landingActive) {
+        if (!revealedRef.current) {
+          // Hold crisp at start offset under the closed preloader / transition wave
+          currentPosRef.current = landingFrom;
+          motionSignal = 0;
+        } else {
+          if (landingStartTime === null) landingStartTime = now;
+          const p = Math.min(1, (now - landingStartTime) / LANDING_DURATION_MS);
+          const eased = 1 - Math.pow(1 - p, 4);
+          const nextPos = landingFrom + (landingTo - landingFrom) * eased;
+          const velPerSec = (nextPos - currentPosRef.current) / dt;
+          currentPosRef.current = nextPos;
+          motionSignal = Math.max(-1.45, Math.min(1.45, velPerSec / 4.2));
+          if (p >= 1) {
+            landingActive = false;
+            currentPosRef.current = landingTo;
+            targetPosRef.current = landingTo;
+          }
+        }
+      } else {
+        const diff = targetPosRef.current - currentPosRef.current;
+        const lerp = reducedMotion ? 1 : 1 - Math.exp(-6.8 * dt);
+        currentPosRef.current += diff * lerp;
+        motionSignal = diff;
+      }
 
       const pos = currentPosRef.current;
+      root.classList.toggle("is-landing", landingActive);
       const nearest = ((Math.round(pos) % TOTAL) + TOTAL) % TOTAL;
-      if (nearest !== lastActiveRef.current) {
+      if (revealedRef.current && !landingActive && nearest !== lastActiveRef.current) {
         lastActiveRef.current = nearest;
         setActiveIndex(nearest);
       }
@@ -220,13 +278,13 @@ export function ServicesPage({
       // Smooth velocity-driven bow (0 = flat at rest, >0 = ∩ rainbow down, <0 = ∪ bowl up)
       const targetBow = reducedMotion
         ? 0
-        : Math.max(-0.075, Math.min(0.075, diff * 0.095));
+        : Math.max(-0.075, Math.min(0.075, motionSignal * 0.095));
       bowCurrent += (targetBow - bowCurrent) * (1 - Math.exp(-10 * dt));
 
       // Smoothed scroll velocity for elastic word tilt + leading-edge stretch / trailing-edge squash
       const velTarget = reducedMotion
         ? 0
-        : Math.max(-1.45, Math.min(1.45, diff * 1.12));
+        : Math.max(-1.45, Math.min(1.45, motionSignal * 1.12));
       velSmooth += (velTarget - velSmooth) * (1 - Math.exp(-8.5 * dt));
       const velMag = Math.abs(velSmooth);
       // When content moves DOWN (velSmooth < 0), bottom words (off > 0) are the leading edge;
@@ -294,20 +352,8 @@ export function ServicesPage({
         const exitDrift = sign * exitT * 28;
         const exitScale = 1 - exitT * 0.14;
 
-        // Smooth outward-staggered reveal on mount (active word first, neighbors cascade)
-        const introElapsed = reducedMotion ? 10 : (now - mountTime) / 1000;
-        const introDelay = Math.min(0.28, abs * 0.085);
-        const introRaw = Math.max(
-          0,
-          Math.min(1, (introElapsed - introDelay) / 0.62),
-        );
-        const introEase = 1 - Math.pow(1 - introRaw, 3);
-        const introDrift =
-          reducedMotion || abs < 0.02
-            ? (1 - introEase) * 18
-            : sign * (1 - introEase) * 24;
-
-        const opacity = edgeFade * introEase;
+        // Keep words solid & crisp right as the curved wave peels upward (the spin IS the reveal!)
+        const opacity = edgeFade;
         const visibility = opacity <= 0.002 ? "hidden" : "visible";
 
         // Center vertical filmstrip image slide
@@ -331,8 +377,7 @@ export function ServicesPage({
             sign *
               (Math.tanh(abs * 1.3) * (photoHalfH * 0.74) +
                 abs * (stepY * 0.96)) +
-            exitDrift * 0.7 +
-            introDrift * 0.7;
+            exitDrift * 0.7;
           thumb.style.transform = `translate3d(${thumbX.toFixed(1)}px, ${thumbTy.toFixed(1)}px, 0)`;
           thumb.style.opacity = opacity.toFixed(3);
           thumb.style.visibility = visibility;
@@ -372,7 +417,7 @@ export function ServicesPage({
                 ? Math.min(28, leadFactor * 22)
                 : Math.max(-18, leadFactor * 16));
 
-        const ty = baseTy + tyShift + exitDrift + introDrift;
+        const ty = baseTy + tyShift + exitDrift;
 
         // Smooth center-weighted tilt following scroll velocity (0° razor-horizontal at rest!)
         const tiltBell = Math.exp(-(off * off) / 2.4);
@@ -435,7 +480,7 @@ export function ServicesPage({
           Math.max(0.78, Math.min(1.04, idxBaseScale * (1 - stretchAmt * 0.14))) *
           exitScale;
         const idxTransform = `translate3d(${idxX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${idxScaleX.toFixed(3)}, ${idxScaleY.toFixed(3)})`;
-        const idxOpacity = 0.96 * edgeFade * introEase;
+        const idxOpacity = 0.96 * edgeFade;
         const idxVisibility = idxOpacity <= 0.002 ? "hidden" : "visible";
 
         const lightI = lightIdxRefs.current[i];
@@ -468,7 +513,7 @@ export function ServicesPage({
       window.removeEventListener("pointercancel", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [initialIndex]);
 
   const currentService = SHOWCASE_SERVICES[activeIndex] ?? SHOWCASE_SERVICES[0];
 
