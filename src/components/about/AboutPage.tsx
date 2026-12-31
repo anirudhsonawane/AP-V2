@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -21,6 +21,7 @@ interface AboutPageProps {
 
 const HERO_SEQUENCE = ["YOU", "ARE", "AT", "AYUSH"] as const;
 const CUE_LABEL = "HELLO";
+const REEL_CUE_LABEL = "PLAY SHOWREEL";
 const STEP_SECONDS = 0.48;
 const CUE_SCRAMBLE_MS = 1680;
 
@@ -94,11 +95,17 @@ export function AboutPage({
   const [row1ReelIdx, setRow1ReelIdx] = useState(0);
   const [row4ReelIdx, setRow4ReelIdx] = useState(0);
   const [yearText, setYearText] = useState("©2026");
+  const [reelOpen, setReelOpen] = useState(false);
 
   const rootRef = useRef<HTMLElement>(null);
   const heroWordRef = useRef<HTMLSpanElement>(null);
   const cueRef = useRef<HTMLSpanElement>(null);
   const s2Ref = useRef<HTMLElement>(null);
+  const s3Ref = useRef<HTMLElement>(null);
+  const s3FrameRef = useRef<HTMLButtonElement>(null);
+  const s3VideoRef = useRef<HTMLVideoElement>(null);
+  const s3SplitRef = useRef<HTMLDivElement>(null);
+  const reelCueRef = useRef<HTMLSpanElement>(null);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const wordRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const mediaBoxRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -106,6 +113,23 @@ export function AboutPage({
   const arrowHeadRef = useRef<SVGPathElement>(null);
   const asteriskRef = useRef<SVGGElement>(null);
   const cancelCueRef = useRef<() => void>(() => {});
+  const cancelReelCueRef = useRef<() => void>(() => {});
+
+  const replayReelCue = useCallback(() => {
+    const el = reelCueRef.current;
+    if (!el) return;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    cancelReelCueRef.current();
+    cancelReelCueRef.current = startScramble(
+      el,
+      REEL_CUE_LABEL,
+      780,
+      reducedMotion,
+      true,
+    );
+  }, []);
 
   const replayCueScramble = () => {
     const el = cueRef.current;
@@ -127,6 +151,21 @@ export function AboutPage({
     window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
 
+  // Lock body scroll only while fullscreen showreel lightbox is open
+  useEffect(() => {
+    if (!reelOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setReelOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [reelOpen]);
+
   // Step 1 — Smooth GSAP hero sequence: YOU → ARE → AT → AYUSH (stops at AYUSH)
   useEffect(() => {
     const wordEl = heroWordRef.current;
@@ -138,6 +177,7 @@ export function AboutPage({
       setWordIdx(HERO_SEQUENCE.length - 1);
       if (wordEl) gsap.set(wordEl, { opacity: 1, y: 0, scale: 1 });
       if (cueRef.current) cueRef.current.textContent = CUE_LABEL;
+      if (reelCueRef.current) reelCueRef.current.textContent = REEL_CUE_LABEL;
       return;
     }
 
@@ -372,6 +412,43 @@ export function AboutPage({
         );
       });
 
+      // 7. Step 3 — PLAY SHOWREEL scramble + inner video parallax + bottom bar color flip
+      if (reelCueRef.current) {
+        ScrollTrigger.create({
+          trigger: reelCueRef.current,
+          start: "top 92%",
+          onEnter: replayReelCue,
+          onEnterBack: replayReelCue,
+        });
+      }
+
+      if (s3FrameRef.current && s3VideoRef.current) {
+        gsap.fromTo(
+          s3VideoRef.current,
+          { yPercent: -5, scale: 1.1 },
+          {
+            yPercent: 5,
+            scale: 1.1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: s3FrameRef.current,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.65,
+            },
+          },
+        );
+      }
+
+      if (s3SplitRef.current) {
+        ScrollTrigger.create({
+          trigger: s3SplitRef.current,
+          start: "top bottom-=24px",
+          end: "bottom bottom-=24px",
+          toggleClass: { targets: root, className: "is-bottom-dark" },
+        });
+      }
+
       cleanupFns.push(() => {
         if (settleTimer !== null) window.clearTimeout(settleTimer);
       });
@@ -382,9 +459,10 @@ export function AboutPage({
     return () => {
       ctx.revert();
       if (yearRaf !== null) cancelAnimationFrame(yearRaf);
+      cancelReelCueRef.current();
       cleanupFns.forEach((fn) => fn());
     };
-  }, []);
+  }, [replayReelCue]);
 
   const activeWord = HERO_SEQUENCE[wordIdx] ?? HERO_SEQUENCE[0];
   const isFinalWord = wordIdx === HERO_SEQUENCE.length - 1;
@@ -674,6 +752,96 @@ export function AboutPage({
         </div>
       </section>
 
+      {/* Step 3 — Split-Band Showreel Section (exact 5.12 PM screenshot match) */}
+      <section ref={s3Ref} className="ap-about-s3" aria-label="Company showreel">
+        {/* Bottom-half Dusk Blue split horizon right across the vertical middle of the frame */}
+        <div ref={s3SplitRef} className="ap-s3-split-bg" aria-hidden="true" />
+
+        <div className="ap-s3-inner">
+          <button
+            type="button"
+            className="ap-s3-cue-btn"
+            onClick={() => setReelOpen(true)}
+            onMouseEnter={replayReelCue}
+          >
+            <span ref={reelCueRef} className="ap-s3-cue">
+              {REEL_CUE_LABEL}
+            </span>
+          </button>
+
+          <button
+            ref={s3FrameRef}
+            type="button"
+            className="ap-s3-video-frame"
+            data-card-idx={0}
+            onClick={() => setReelOpen(true)}
+            aria-label="Play Ayush Pharma & Engineering showreel"
+          >
+            <video
+              ref={s3VideoRef}
+              src="/assets/about/about-showreel.mp4"
+              poster="/assets/services/airflow.jpg"
+              className="ap-s3-video"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+            />
+            <span className="ap-s3-scrim" aria-hidden="true" />
+
+            <div className="ap-s3-overlay" aria-hidden="true">
+              <img
+                src="/assets/brand/ap-white.png"
+                alt=""
+                className="ap-s3-mark"
+                draggable={false}
+              />
+              <span className="ap-s3-title">AYUSH</span>
+              <span className="ap-s3-sub">Engineering</span>
+            </div>
+
+            <p className="ap-s3-caption" aria-hidden="true">
+              AYUSH PHARMA &amp; ENGINEERING© IS AN ISO 9001:2015 CERTIFIED CQV &amp;
+              VALIDATION
+              <br />
+              PARTNER DELIVERING PRECISION STERILE COMPLIANCE ACROSS INDIA SINCE
+              2012.
+            </p>
+          </button>
+        </div>
+      </section>
+
+      {/* Fullscreen Showreel Lightbox */}
+      {reelOpen && (
+        <div
+          className="ap-reel-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ayush Pharma & Engineering Showreel"
+          onClick={() => setReelOpen(false)}
+        >
+          <button
+            type="button"
+            className="ap-reel-close"
+            onClick={() => setReelOpen(false)}
+            aria-label="Close showreel"
+          >
+            CLOSE ×
+          </button>
+          <div className="ap-reel-inner" onClick={(e) => e.stopPropagation()}>
+            <video
+              src="/assets/about/about-showreel.mp4"
+              className="ap-reel-player"
+              controls
+              autoPlay
+              loop
+              playsInline
+            />
+          </div>
+        </div>
+      )}
+
       {/* Shared top-right AP mark (returns home via curved HOME transition) */}
       <CornerLogo
         onClick={onGoHome}
@@ -691,12 +859,12 @@ export function AboutPage({
         }}
       />
 
-      {/* Shared live mix-blend-mode: difference trailing diamond cursor */}
+      {/* Shared live mix-blend-mode: difference trailing diamond cursor ("Play" badge on showreel) */}
       <CustomCursor
-        badgeText=""
-        cardSelector="[data-ap-about-card]"
+        badgeText="Play"
+        cardSelector=".ap-s3-video-frame"
         darkSurfaceSelector=".ap-morph-menu"
-        suspended={menuOpen}
+        suspended={menuOpen || reelOpen}
       />
 
       {/* Minimal Bottom Bar matching HomeShowcase & ServicesPage */}
