@@ -93,71 +93,22 @@
   cursor: default;
 }
 
-/* Bottom-right preview peek aligned with Section 2 Photo 01 (scrolls seamlessly with hero!) */
-.ap-about-peek {
-  position: absolute;
-  right: clamp(72px, 9.5vw, 138px);
-  bottom: 0;
-  z-index: 4;
-  width: clamp(148px, 15.1vw, 218px);
-  height: clamp(42px, 6vh, 54px);
-  overflow: hidden;
-  background: #163358;
-  transform: translate3d(0, 102%, 0);
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.ap-about-peek.is-visible {
-  transform: translate3d(0, 0%, 0);
-}
-
-.ap-about-peek-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-  opacity: 0;
-  transform: translate3d(0, 10%, 0) scale(1.06);
-  pointer-events: none;
-}
-
-.ap-about-peek-img.is-active {
-  opacity: 1;
-  transform: translate3d(0, 0%, 0) scale(1.02);
-  transition:
-    opacity 0.14s linear,
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ap-about-peek-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(12, 30, 54, 0.56) 0%,
-    rgba(12, 30, 54, 0.2) 100%
-  );
-  pointer-events: none;
-}
-
 /* =========================================
    SECTION 2 — EDITORIAL STATEMENT POSTER
-   Exact Figma 1440×900 proportions
+   Overlaps Hero bottom edge by 54px so the
+   SINGLE real Photo 01 peeks up seamlessly!
 ========================================= */
 
 .ap-about-s2 {
   position: relative;
-  z-index: 6;
+  z-index: 8;
   width: 100%;
   min-height: 100dvh;
+  margin-top: -54px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: clamp(32px, 4vh, 52px) clamp(20px, 6.4vw, 96px) clamp(92px, 11vh, 124px);
+  padding: 0 clamp(20px, 6.4vw, 96px) clamp(92px, 11vh, 124px);
 }
 
 .ap-s2-grid {
@@ -222,12 +173,22 @@
   margin-left: 0.16em;
 }
 
-/* Row 1 right cluster: vertical ©2026 + Photo 01 */
+/* Row 1 bottom-aligned so Photo 01 rises 54px into the hero bottom edge while text & ©2026 sit cleanly below the fold */
+.ap-s2-row--1 {
+  align-items: flex-end;
+}
+
 .ap-s2-r1-media {
   display: flex;
   align-items: flex-end;
   gap: clamp(8px, 1vw, 14px);
   margin-right: clamp(28px, 4.5vw, 56px);
+  transform: translate3d(0, 62px, 0);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.38s;
+}
+
+.ap-about.is-revealed .ap-s2-r1-media {
+  transform: translate3d(0, 0, 0);
 }
 
 .ap-s2-year {
@@ -405,11 +366,8 @@
     bottom: clamp(78px, 14vh, 118px);
   }
 
-  .ap-about-peek {
-    display: none;
-  }
-
   .ap-about-s2 {
+    margin-top: 0;
     padding: 40px 18px 110px;
   }
 
@@ -433,6 +391,7 @@
     width: 100%;
     justify-content: flex-end;
     margin-right: 0;
+    transform: none;
   }
 
   .ap-s2-photo--1 {
@@ -484,8 +443,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ap-about-peek,
-  .ap-about-peek-img,
+  .ap-s2-r1-media,
   .ap-about-bar a,
   .ap-s2-row,
   .ap-s2-photo-img {

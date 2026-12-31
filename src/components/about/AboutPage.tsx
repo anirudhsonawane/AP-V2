@@ -35,8 +35,6 @@ const ROW4_REEL = [
   "/assets/services/cleanroom.jpg",
 ] as const;
 
-const PEEK_CUTS_MS = [420, 780, 1140] as const;
-
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
@@ -63,7 +61,6 @@ export function AboutPage({
 }: AboutPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [wordIdx, setWordIdx] = useState(0);
-  const [peekIdx, setPeekIdx] = useState(-1);
   const [row1ReelIdx, setRow1ReelIdx] = useState(0);
   const [row4ReelIdx, setRow4ReelIdx] = useState(0);
   const [yearText, setYearText] = useState("©2026");
@@ -112,14 +109,12 @@ export function AboutPage({
 
     if (reducedMotion) {
       setWordIdx(HERO_SEQUENCE.length - 1);
-      setPeekIdx(PEEK_REEL.length - 1);
       if (cueRef.current) cueRef.current.textContent = CUE_LABEL;
       return;
     }
 
     if (!revealed) {
       setWordIdx(0);
-      setPeekIdx(-1);
       cancelCueScrambleRef.current();
       if (cueRef.current) cueRef.current.textContent = "";
       return;
@@ -144,14 +139,6 @@ export function AboutPage({
       false,
       true,
     );
-
-    PEEK_CUTS_MS.forEach((delay, idx) => {
-      timers.push(
-        window.setTimeout(() => {
-          setPeekIdx(idx);
-        }, delay),
-      );
-    });
 
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
@@ -277,14 +264,14 @@ export function AboutPage({
         yearRolledRef.current = false;
       }
 
-      // Staggered subtle row parallax (creates exact fluid editorial arrival from 00:02.7 -> 00:05.8)
-      const rowOffsets = [0, 0.09, 0.17, 0.24];
-      for (let i = 0; i < rowOffsets.length; i++) {
+      // Row 1 stays locked at y=0 so Photo 01 seamlessly peeks straight up into the hero fold!
+      // Rows 2–4 glide in with subtle staggered scroll arrival.
+      for (let i = 1; i < 4; i++) {
         const row = rowRefs.current[i];
         if (!row) continue;
         const localP = clamp01((vpH - row.getBoundingClientRect().top + 120) / (vpH * 0.62));
         const eased = easeOutCubic(localP);
-        const y = (1 - eased) * (34 + i * 10);
+        const y = (1 - eased) * (30 + i * 10);
         row.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
         row.style.opacity = `${(0.2 + eased * 0.8).toFixed(3)}`;
       }
@@ -365,23 +352,6 @@ export function AboutPage({
           className="ap-about-cue"
           onMouseEnter={replayCueScramble}
         />
-
-        {/* Bottom-right peeking strip aligned with Section 2 Photo 01 */}
-        <div
-          className={`ap-about-peek ${peekIdx >= 0 ? "is-visible" : ""}`}
-          aria-hidden="true"
-        >
-          {PEEK_REEL.map((src, idx) => (
-            <img
-              key={src}
-              src={src}
-              alt=""
-              className={`ap-about-peek-img ${peekIdx === idx ? "is-active" : ""}`}
-              draggable={false}
-            />
-          ))}
-          <span className="ap-about-peek-scrim" />
-        </div>
       </section>
 
       {/* =========================================
