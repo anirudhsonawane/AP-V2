@@ -87,24 +87,22 @@
   color: var(--about-ink);
   white-space: nowrap;
   cursor: default;
+  animation: apAboutWordIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ap-about-word-text.is-final {
   letter-spacing: -0.038em;
 }
 
-.ap-about-word-sub {
-  display: block;
-  margin-top: clamp(12px, 1.8vw, 26px);
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(0.9rem, 3.6vw, 3.45rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--about-ink);
-  white-space: nowrap;
-  cursor: default;
+@keyframes apAboutWordIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 .ap-about-cue {
@@ -532,11 +530,6 @@
     font-size: clamp(3.6rem, 23.5vw, 7.6rem);
   }
 
-  .ap-about-word-sub {
-    margin-top: 10px;
-    font-size: clamp(0.76rem, 4.1vw, 1.4rem);
-  }
-
   .ap-about-cue {
     bottom: clamp(78px, 14vh, 118px);
   }
@@ -633,12 +626,14 @@
     overflow: visible;
   }
 
+  .ap-about-word-text,
   .ap-s2-r1-media,
   .ap-about-bar a,
   .ap-s2-row,
   .ap-s2-photo-img,
   .ap-s3-video-frame,
   .ap-s3-mark {
+    animation: none !important;
     transition: none;
     transform: none !important;
   }

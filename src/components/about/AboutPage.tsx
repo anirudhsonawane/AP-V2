@@ -16,14 +16,13 @@ interface AboutPageProps {
   onOpenServices: (serviceIdx?: number) => void;
 }
 
-const HERO_SEQUENCE = ["OUR", "STORY", "AYUSH"] as const;
-const HERO_SUBTITLE = "PHARMA & ENGINEERING";
+const HERO_SEQUENCE = ["YOU", "ARE", "AT", "AYUSH"] as const;
 const CUE_LABEL = "HELLO";
 const REEL_CUE_LABEL = "PLAY SHOWREEL";
 
-/** Hard-cut strobe cadence (ms) settling permanently on AYUSH + PHARMA & ENGINEERING */
-const WORD_CUTS_MS = [0, 480, 960] as const;
-const CUE_SCRAMBLE_MS = 1480;
+/** Smooth paced cadence (ms) stopping permanently on AYUSH */
+const WORD_CUTS_MS = [0, 460, 920, 1380] as const;
+const CUE_SCRAMBLE_MS = 1620;
 
 /** Fast editorial hard-cut image reels matching reference recording (00:05 -> 00:15) */
 const ROW1_REEL = [
@@ -87,7 +86,7 @@ function triggerSingleGlyphFlicker(container: HTMLElement | null): (() => void) 
  * About Page — Silky GSAP Smooth Inertia Scroll
  * Exact functional match to Screen_Recording_2026-12-31_at_1.39.26_PM.mp4
  * + exact Figma layout (AP-About-S2-RealSite-1440x900):
- * - Section 1: OUR → STORY → AYUSH (+ PHARMA & ENGINEERING) hard-cut strobe + HELLO scramble
+ * - Section 1: YOU → ARE → AT → AYUSH smooth rise cadence + HELLO scramble
  * - Section 2: Single seamless Photo 01 rising straight from Hero bottom fold into 4 editorial rows:
  *   Row 1: (BUILT ON *)   ©2026 (re-rolling digit odometer)   [Photo 01 fast reel]
  *   Row 2: ↳ (scrubbed draw-on arrow)   [about-airflow.mp4 looping video]   “EXPERIENCE
@@ -499,16 +498,12 @@ export function AboutPage({
             >
               <span className="ap-sr-only">Ayush Pharma &amp; Engineering</span>
               <span
+                key={activeWord}
                 className={`ap-about-word-text ${isFinalWord ? "is-final" : ""}`}
                 aria-hidden="true"
               >
                 {activeWord}
               </span>
-              {isFinalWord && (
-                <span className="ap-about-word-sub" aria-hidden="true">
-                  {HERO_SUBTITLE}
-                </span>
-              )}
             </h1>
 
             {/* Bottom-center scrambling micro-label cue */}
