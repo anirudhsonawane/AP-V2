@@ -86,7 +86,7 @@ export function ServicesPage({
       darkClip.setAttribute("d", d);
     };
 
-    const scheduleSnap = (delayMs = 170) => {
+    const scheduleSnap = (delayMs = 220) => {
       if (snapTimer !== null) window.clearTimeout(snapTimer);
       snapTimer = window.setTimeout(() => {
         if (!dragging) {
@@ -100,7 +100,7 @@ export function ServicesPage({
       if (menuOpenRef.current) return;
       event.preventDefault();
       targetPosRef.current += event.deltaY * 0.0046;
-      scheduleSnap(170);
+      scheduleSnap(220);
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -177,22 +177,29 @@ export function ServicesPage({
           : `M0 0 Q0.5 ${(b * 2.3).toFixed(4)} 1 0 L1 ${(1 - b * 1.15).toFixed(4)} Q0.5 ${(1 + b * 1.15).toFixed(4)} 0 ${(1 - b * 1.15).toFixed(4)} Z`;
       stageClip.setAttribute("d", dStage);
 
-      // 2. Scroll-linked Dusk Blue background band (matches 9:06 AM: solid flat split at rest,
-      // bows cleanly in exact sync with the image while scrolling!)
-      // Half-cycle: services 0..3 live on Azure Mist, services 4..6 (wrapping) sit on Dusk Blue
-      // so the wave edge glides smoothly up & down directly behind the text wheel.
-      const bandCenter = wrapSigned(5 - pos, TOTAL); // 0 = Dusk Blue centered full-screen
-      const halfSpan = 1.65;
-      const stepPerItem = 0.24; // visual vertical spacing in viewport-height units
-      const topY = 0.5 + (bandCenter - halfSpan) * stepPerItem;
-      const botY = 0.5 + (bandCenter + halfSpan) * stepPerItem;
-      const bgBow = bowCurrent * 0.95;
+      // 2. Seamless multi-copy Dusk Blue background bands (ZERO wrap teleportation!)
+      // Each cycle = TOTAL (7 services): half Azure Mist, half Dusk Blue, scrolling smoothly forever.
+      const baseCenter = wrapSigned(5 - pos, TOTAL);
+      const halfSpan = 1.75;
+      const stepPerItem = 0.24;
+      const bgBow = bowCurrent * 1.1;
 
-      const dPath = `M0 ${topY.toFixed(4)} Q0.5 ${(topY - bgBow).toFixed(4)} 1 ${topY.toFixed(4)} L1 ${botY.toFixed(4)} Q0.5 ${(botY - bgBow).toFixed(4)} 0 ${botY.toFixed(4)} Z`;
-      setWavePath(dPath);
+      let dPath = "";
+      let topDark = false;
+      let bottomDark = false;
+      for (let k = -1; k <= 1; k++) {
+        const c = baseCenter + k * TOTAL;
+        const tY = 0.5 + (c - halfSpan) * stepPerItem;
+        const bY = 0.5 + (c + halfSpan) * stepPerItem;
+        if (bY < -0.3 || tY > 1.3) continue;
+        dPath += `M0 ${tY.toFixed(4)} Q0.5 ${(tY - bgBow).toFixed(4)} 1 ${tY.toFixed(4)} L1 ${bY.toFixed(4)} Q0.5 ${(bY - bgBow).toFixed(4)} 0 ${bY.toFixed(4)} Z `;
+        if (tY <= 0.08 && bY >= 0.08) topDark = true;
+        if (tY <= 0.94 && bY >= 0.94) bottomDark = true;
+      }
+      setWavePath(dPath.trim() || "M0 -2 L1 -2 L1 -1 L0 -1 Z");
 
-      root.classList.toggle("is-top-dark", topY <= 0.08 && botY >= 0.08);
-      root.classList.toggle("is-bottom-dark", topY <= 0.94 && botY >= 0.94);
+      root.classList.toggle("is-top-dark", topDark);
+      root.classList.toggle("is-bottom-dark", bottomDark);
 
       const vpH = window.innerHeight;
       const mobile = window.innerWidth <= 820;
@@ -213,14 +220,15 @@ export function ServicesPage({
           }
         }
 
-        // Right-side orbital titles: active pushed right beside image edge;
-        // neighbors curve sharply inward above/below the image (matches 00:00.000!)
+        // Right-side orbital titles: keep -1/0/+1 cleanly outside the image frame;
+        // curve inward above/below only once |off| > 1.15 (zero overlap with photo edges!)
         const ty = mobile
           ? off * 46
           : off * Math.min(98, vpH * 0.122);
-        const arcX = mobile ? 0 : Math.pow(abs, 1.45) * -42;
-        const scale = Math.max(0.56, 1.0 - abs * 0.13);
-        const scaleY = Math.max(0.68, 1 - abs * 0.09);
+        const curveT = Math.max(0, abs - 1.15);
+        const arcX = mobile ? 0 : curveT * curveT * -36;
+        const scale = Math.max(0.58, 1.0 - abs * 0.12);
+        const scaleY = Math.max(0.7, 1 - abs * 0.08);
         const opacity = Math.max(0, 1 - Math.max(0, abs - 2.3) * 0.45);
 
         const titleTransform = mobile
@@ -243,8 +251,8 @@ export function ServicesPage({
           hitT.style.pointerEvents = abs < 3.1 ? "auto" : "none";
         }
 
-        // Mirror left-side parenthesized index arc: (001) .. (007)
-        const idxArcX = Math.pow(abs, 1.45) * 42;
+        // Mirror left-side parenthesized index arc: (001) .. (007) — zero overlap with photo!
+        const idxArcX = curveT * curveT * 36;
         const idxTransform = `translate3d(${idxArcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${Math.max(0.76, 1 - abs * 0.08).toFixed(3)})`;
         const idxOpacity = Math.max(0, 0.88 - Math.max(0, abs - 2.2) * 0.4);
 

@@ -132,7 +132,7 @@
 .ap-srv-index {
   position: absolute;
   top: 50%;
-  right: calc(50% + clamp(168px, 19vw, 286px));
+  right: calc(50% + clamp(178px, 19.6vw, 294px));
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.66rem;
   font-weight: 600;
@@ -145,7 +145,7 @@
 .ap-srv-title-item {
   position: absolute;
   top: 50%;
-  left: calc(50% + clamp(168px, 19vw, 286px));
+  left: calc(50% + clamp(178px, 19.6vw, 294px));
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -194,7 +194,7 @@
 .ap-srv-hit {
   position: absolute;
   top: 50%;
-  left: calc(50% + clamp(168px, 19vw, 286px));
+  left: calc(50% + clamp(178px, 19.6vw, 294px));
   border: 0;
   padding: 6px 14px 12px 0;
   background: transparent;
