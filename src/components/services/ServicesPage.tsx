@@ -21,6 +21,12 @@ function wrapSigned(offset: number, length: number): number {
   return o;
 }
 
+/** Cubic smoothstep easing (zero kink at both start and end). */
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /** Splits each title on the last space into 2 balanced stacked uppercase lines. */
 function splitTitleLines(title: string): [string, string] {
   const idx = title.lastIndexOf(" ");
@@ -126,7 +132,8 @@ export function ServicesPage({
     let bowCurrent = 0;
     let velSmooth = 0;
     let rafId = 0;
-    let lastTime = performance.now();
+    const mountTime = performance.now();
+    let lastTime = mountTime;
 
     const setWavePath = (d: string) => {
       darkBand.setAttribute("d", d);
@@ -311,7 +318,27 @@ export function ServicesPage({
               (leadFactor > 0
                 ? Math.min(28, leadFactor * 22)
                 : Math.max(-18, leadFactor * 16));
-        const ty = baseTy + tyShift;
+
+        // Smooth edge appearance / disappearance well before the ±3.5 wrap seam (zero pop!)
+        const exitT = smoothstep(2.45, 3.38, abs);
+        const edgeFade = 1 - exitT;
+        const exitDrift = abs < 0.02 ? 0 : Math.sign(off) * exitT * 28;
+        const exitScale = 1 - exitT * 0.14;
+
+        // Smooth outward-staggered reveal on mount (active word first, neighbors cascade)
+        const introElapsed = reducedMotion ? 10 : (now - mountTime) / 1000;
+        const introDelay = Math.min(0.28, abs * 0.085);
+        const introRaw = Math.max(
+          0,
+          Math.min(1, (introElapsed - introDelay) / 0.62),
+        );
+        const introEase = 1 - Math.pow(1 - introRaw, 3);
+        const introDrift =
+          reducedMotion || abs < 0.02
+            ? (1 - introEase) * 18
+            : Math.sign(off) * (1 - introEase) * 24;
+
+        const ty = baseTy + tyShift + exitDrift + introDrift;
 
         // Smooth center-weighted tilt following scroll velocity (0° razor-horizontal at rest!)
         const tiltBell = Math.exp(-(off * off) / 2.4);
@@ -319,11 +346,14 @@ export function ServicesPage({
           ? 0
           : Math.max(-9, Math.min(9, -velSmooth * 7.8 * tiltBell));
 
-        const opacity = Math.max(0, 1 - Math.max(0, abs - 2.95) * 0.65);
+        const finalScaleX = itemScaleX * exitScale;
+        const finalScaleY = itemScaleY * exitScale;
+        const opacity = edgeFade * introEase;
+        const visibility = opacity <= 0.002 ? "hidden" : "visible";
 
         const titleTransform = mobile
-          ? `translate3d(-50%, ${ty.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${itemScaleX.toFixed(3)}, ${itemScaleY.toFixed(3)})`
-          : `translate3d(${arcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${itemScaleX.toFixed(3)}, ${itemScaleY.toFixed(3)})`;
+          ? `translate3d(-50%, ${ty.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${finalScaleX.toFixed(3)}, ${finalScaleY.toFixed(3)})`
+          : `translate3d(${arcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${finalScaleX.toFixed(3)}, ${finalScaleY.toFixed(3)})`;
 
         const lightT = lightTitleRefs.current[i];
         const darkT = darkTitleRefs.current[i];
@@ -331,39 +361,43 @@ export function ServicesPage({
         if (lightT) {
           lightT.style.transform = titleTransform;
           lightT.style.opacity = opacity.toFixed(3);
+          lightT.style.visibility = visibility;
         }
         if (darkT) {
           darkT.style.transform = titleTransform;
           darkT.style.opacity = opacity.toFixed(3);
+          darkT.style.visibility = visibility;
         }
         if (hitT) {
           hitT.style.transform = titleTransform;
-          hitT.style.pointerEvents = abs < 3.1 ? "auto" : "none";
+          hitT.style.pointerEvents = abs < 2.95 ? "auto" : "none";
+          hitT.style.visibility = visibility;
         }
 
         // Mirror left-side parenthesized index arc: (001) .. (007)
-        // Indices also stretch subtly at the leading edge (matching 9:15 AM recording!)
+        // Same smoothstep fade & wrap-seam vanish so indices enter/exit in lockstep with titles
         const idxArcX = -centerOutX + curveT * curveT * 62;
-        const idxScaleY = Math.max(
-          0.74,
-          Math.min(1.68, baseScale * (1 + stretchAmt * 0.78)),
-        );
-        const idxScaleX = Math.max(
-          0.76,
-          Math.min(1.04, baseScale * (1 - stretchAmt * 0.14)),
-        );
+        const idxScaleY =
+          Math.max(0.74, Math.min(1.68, baseScale * (1 + stretchAmt * 0.78))) *
+          exitScale;
+        const idxScaleX =
+          Math.max(0.76, Math.min(1.04, baseScale * (1 - stretchAmt * 0.14))) *
+          exitScale;
         const idxTransform = `translate3d(${idxArcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${idxScaleX.toFixed(3)}, ${idxScaleY.toFixed(3)})`;
-        const idxOpacity = Math.max(0, 0.94 - Math.max(0, abs - 2.95) * 0.6);
+        const idxOpacity = 0.94 * edgeFade * introEase;
+        const idxVisibility = idxOpacity <= 0.002 ? "hidden" : "visible";
 
         const lightI = lightIdxRefs.current[i];
         const darkI = darkIdxRefs.current[i];
         if (lightI) {
           lightI.style.transform = idxTransform;
           lightI.style.opacity = idxOpacity.toFixed(3);
+          lightI.style.visibility = idxVisibility;
         }
         if (darkI) {
           darkI.style.transform = idxTransform;
           darkI.style.opacity = idxOpacity.toFixed(3);
+          darkI.style.visibility = idxVisibility;
         }
       }
 
