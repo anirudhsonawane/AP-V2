@@ -85,6 +85,41 @@
   background-color: var(--azure-mist);
 }
 
+/* === LEFT-EDGE CURVED MINIATURE THUMBNAIL FILMSTRIP === */
+.ap-srv-thumbs {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.ap-srv-thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: clamp(58px, 5.9vw, 82px);
+  aspect-ratio: 16 / 10;
+  height: auto;
+  margin: auto 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #163358;
+  cursor: pointer;
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: auto;
+}
+
+.ap-srv-thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+}
+
 /* === CENTER FLOATING CURVED BARREL / FILMSTRIP IMAGE === */
 .ap-srv-stage-svg {
   position: absolute;
@@ -98,8 +133,8 @@
   top: 50%;
   left: 50%;
   z-index: 8;
-  width: clamp(310px, 35vw, 530px);
-  aspect-ratio: 16 / 10.2;
+  width: clamp(320px, 39.5vw, 568px);
+  aspect-ratio: 16 / 9.8;
   transform: translate(-50%, -50%);
   pointer-events: auto;
   cursor: pointer;
@@ -128,18 +163,19 @@
   will-change: transform;
 }
 
-/* === LEFT PARENTHESIZED INDEX NUMBERS (001)..(007) + RIGHT CURVED TITLES === */
+/* === INDEX NUMBERS (001)..(007) + 2-LINE ORBITAL TITLES (anchored at 50% center) === */
 .ap-srv-index {
   position: absolute;
   top: 0;
   bottom: 0;
-  right: calc(50% + clamp(178px, 19.6vw, 294px));
+  right: 50%;
   height: max-content;
   margin: auto 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   opacity: 0;
   transform-origin: right center;
@@ -150,11 +186,11 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(50% + clamp(178px, 19.6vw, 294px));
+  left: 50%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
+  gap: 7px;
   height: max-content;
   margin: auto 0;
   white-space: nowrap;
@@ -168,10 +204,10 @@
   flex-direction: column;
   align-items: flex-start;
   font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(1.22rem, 2.2vw, 2.08rem);
+  font-size: clamp(1.48rem, 2.6vw, 2.5rem);
   font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.032em;
+  line-height: 0.88;
+  letter-spacing: -0.036em;
   text-transform: uppercase;
 }
 
@@ -179,12 +215,12 @@
   display: block;
 }
 
-/* Subtle category tag revealed smoothly under the active service title */
+/* Crisp sans-serif category label revealed under the active service title */
 .ap-srv-title-cat {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
   opacity: 0;
   transform: translate3d(0, 7px, 0);
@@ -199,7 +235,7 @@
 }
 
 .ap-srv-title-item.is-active .ap-srv-title-cat {
-  opacity: 0.84;
+  opacity: 0.92;
   transform: translate3d(0, 0, 0);
   clip-path: inset(0 0 0% 0);
   -webkit-clip-path: inset(0 0 0% 0);
@@ -222,7 +258,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(50% + clamp(178px, 19.6vw, 294px));
+  left: 50%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -234,10 +270,10 @@
   cursor: pointer;
   pointer-events: auto;
   font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(1.22rem, 2.2vw, 2.08rem);
+  font-size: clamp(1.48rem, 2.6vw, 2.5rem);
   font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.032em;
+  line-height: 0.88;
+  letter-spacing: -0.036em;
   text-transform: uppercase;
   white-space: nowrap;
   color: transparent;
@@ -271,8 +307,17 @@
 }
 
 .ap-srv-bar a {
+  display: inline-block;
   color: inherit;
   text-decoration: none;
+  transition:
+    transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s ease;
+}
+
+.ap-srv-bar a:hover {
+  opacity: 0.72;
+  transform: scale(1.12);
 }
 
 .ap-srv-bar-group {
@@ -281,36 +326,15 @@
   gap: 10px;
 }
 
-.ap-srv-hint {
-  position: fixed;
-  bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 60;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dusk-blue);
-  opacity: 0.72;
-  pointer-events: none;
-  transition: color 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ap-srv.is-bottom-dark .ap-srv-hint {
-  color: var(--azure-mist);
-}
-
 @media (max-width: 820px) {
-  .ap-srv-index,
-  .ap-srv-hint {
+  .ap-srv-thumbs,
+  .ap-srv-index {
     display: none;
   }
 
   .ap-srv-stage-wrap {
     top: 40%;
-    width: 82vw;
+    width: 84vw;
   }
 
   .ap-srv-title-item,

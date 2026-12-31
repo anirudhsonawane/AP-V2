@@ -59,6 +59,7 @@ export function ServicesPage({
   const stageClipPathRef = useRef<SVGPathElement>(null);
 
   const slideRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const lightTitleRefs = useRef<(HTMLDivElement | null)[]>([]);
   const darkTitleRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lightLine1Refs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -265,12 +266,49 @@ export function ServicesPage({
       root.classList.toggle("is-top-dark", topDark);
       root.classList.toggle("is-bottom-dark", bottomDark);
 
+      const vpW = window.innerWidth;
       const vpH = window.innerHeight;
-      const mobile = window.innerWidth <= 820;
+      const mobile = vpW <= 820;
+
+      // Exact center image geometry so text & thumbnails stay mathematically locked at every size
+      const photoW = mobile
+        ? vpW * 0.84
+        : Math.min(568, Math.max(320, vpW * 0.395));
+      const photoHalfW = photoW * 0.5;
+      const photoHalfH = ((photoW * 9.8) / 16) * 0.5;
+
+      const clearY = photoHalfH + Math.min(44, Math.max(28, vpH * 0.048));
+      const stepY = Math.min(68, Math.max(50, vpH * 0.078));
+      const jumpY = clearY - stepY * 0.72;
+      const baseArcTitleX = Math.max(96, photoW * 0.23);
+      const thumbW = Math.min(82, Math.max(58, vpW * 0.059));
 
       for (let i = 0; i < TOTAL; i++) {
         const off = wrapSigned(i - pos, TOTAL); // -3.5 .. +3.5
         const abs = Math.abs(off);
+        const sign = off === 0 ? 0 : off > 0 ? 1 : -1;
+
+        // Smooth edge appearance / disappearance well before the ±3.5 wrap seam (zero pop!)
+        const exitT = smoothstep(2.45, 3.38, abs);
+        const edgeFade = 1 - exitT;
+        const exitDrift = sign * exitT * 28;
+        const exitScale = 1 - exitT * 0.14;
+
+        // Smooth outward-staggered reveal on mount (active word first, neighbors cascade)
+        const introElapsed = reducedMotion ? 10 : (now - mountTime) / 1000;
+        const introDelay = Math.min(0.28, abs * 0.085);
+        const introRaw = Math.max(
+          0,
+          Math.min(1, (introElapsed - introDelay) / 0.62),
+        );
+        const introEase = 1 - Math.pow(1 - introRaw, 3);
+        const introDrift =
+          reducedMotion || abs < 0.02
+            ? (1 - introEase) * 18
+            : sign * (1 - introEase) * 24;
+
+        const opacity = edgeFade * introEase;
+        const visibility = opacity <= 0.002 ? "hidden" : "visible";
 
         // Center vertical filmstrip image slide
         const slide = slideRefs.current[i];
@@ -284,21 +322,36 @@ export function ServicesPage({
           }
         }
 
-        // Right-side 2-line orbital titles:
-        // - Active word steps slightly right (+44px) for spotlight separation
-        // - Curves smoothly inward above/below the image frame once |off| > 1.28
-        // - Tilts cleanly with scroll velocity near center (0° at rest!)
-        // - Stretches tall & narrow at the leading edge, squashes compact at the trailing edge
-        const baseTy = mobile
-          ? off * 54
-          : off * Math.min(104, vpH * 0.128);
-        const curveT = Math.max(0, abs - 1.28);
-        const centerOutX = mobile
-          ? 0
-          : Math.exp(-(off * off) / 0.55) * 44;
-        const arcX = mobile ? 0 : centerOutX - curveT * curveT * 62;
+        // Left-edge curved miniature thumbnail filmstrip (active item tucks into the left border)
+        const thumb = thumbRefs.current[i];
+        if (thumb && !mobile) {
+          const thumbPeakOut = Math.exp(-(off * off) / 0.28);
+          const thumbX = 28 + abs * 4 - thumbPeakOut * (thumbW * 0.96);
+          const thumbTy =
+            sign *
+              (Math.tanh(abs * 1.3) * (photoHalfH * 0.74) +
+                abs * (stepY * 0.96)) +
+            exitDrift * 0.7 +
+            introDrift * 0.7;
+          thumb.style.transform = `translate3d(${thumbX.toFixed(1)}px, ${thumbTy.toFixed(1)}px, 0)`;
+          thumb.style.opacity = opacity.toFixed(3);
+          thumb.style.visibility = visibility;
+          thumb.style.pointerEvents = abs < 3.0 ? "auto" : "none";
+        }
 
-        const baseScale = Math.max(0.76, 1.0 - abs * 0.085);
+        // Cylindrical vertical jump: ±1 clears top/bottom of photo, ±2 & ±3 foreshorten cleanly
+        const baseTy = mobile
+          ? off * 56
+          : sign * (Math.tanh(abs * 1.48) * jumpY + abs * stepY);
+
+        // Strong active-vs-orbital scale contrast (matches auge-xp.com Works hierarchy!)
+        const focusBoost = Math.exp(-(abs * abs) / 0.34);
+        const orbitalScale = Math.max(0.56, 0.72 - abs * 0.045);
+        const baseScale = mobile
+          ? Math.max(0.76, 1 - abs * 0.12)
+          : orbitalScale + (1 - orbitalScale) * focusBoost;
+
+        // Asymmetric leading-edge vertical stretch & trailing-edge squash on scroll
         const leadFactor = (off / 2.55) * leadDir * velMag;
         const stretchAmt = reducedMotion
           ? 0
@@ -314,29 +367,10 @@ export function ServicesPage({
         const tyShift =
           reducedMotion || abs < 0.02
             ? 0
-            : Math.sign(off) *
+            : sign *
               (leadFactor > 0
                 ? Math.min(28, leadFactor * 22)
                 : Math.max(-18, leadFactor * 16));
-
-        // Smooth edge appearance / disappearance well before the ±3.5 wrap seam (zero pop!)
-        const exitT = smoothstep(2.45, 3.38, abs);
-        const edgeFade = 1 - exitT;
-        const exitDrift = abs < 0.02 ? 0 : Math.sign(off) * exitT * 28;
-        const exitScale = 1 - exitT * 0.14;
-
-        // Smooth outward-staggered reveal on mount (active word first, neighbors cascade)
-        const introElapsed = reducedMotion ? 10 : (now - mountTime) / 1000;
-        const introDelay = Math.min(0.28, abs * 0.085);
-        const introRaw = Math.max(
-          0,
-          Math.min(1, (introElapsed - introDelay) / 0.62),
-        );
-        const introEase = 1 - Math.pow(1 - introRaw, 3);
-        const introDrift =
-          reducedMotion || abs < 0.02
-            ? (1 - introEase) * 18
-            : Math.sign(off) * (1 - introEase) * 24;
 
         const ty = baseTy + tyShift + exitDrift + introDrift;
 
@@ -348,12 +382,22 @@ export function ServicesPage({
 
         const finalScaleX = itemScaleX * exitScale;
         const finalScaleY = itemScaleY * exitScale;
-        const opacity = edgeFade * introEase;
-        const visibility = opacity <= 0.002 ? "hidden" : "visible";
+
+        // Horizontal pairing arc anchored from viewport center (50%):
+        // Active (0) flanks the big photo left/right; ±1..±3 tuck smoothly above/below it
+        const tuckT = smoothstep(0.68, 0.98, abs);
+        const activeTitleX = photoHalfW + 26;
+        const arcTitleX = Math.max(
+          28,
+          baseArcTitleX - Math.max(0, abs - 1) * (baseArcTitleX * 0.29),
+        );
+        const titleX = mobile
+          ? 0
+          : activeTitleX * (1 - tuckT) + arcTitleX * tuckT;
 
         const titleTransform = mobile
           ? `translate3d(-50%, ${ty.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${finalScaleX.toFixed(3)}, ${finalScaleY.toFixed(3)})`
-          : `translate3d(${arcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${finalScaleX.toFixed(3)}, ${finalScaleY.toFixed(3)})`;
+          : `translate3d(${titleX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${finalScaleX.toFixed(3)}, ${finalScaleY.toFixed(3)})`;
 
         const lightT = lightTitleRefs.current[i];
         const darkT = darkTitleRefs.current[i];
@@ -374,17 +418,24 @@ export function ServicesPage({
           hitT.style.visibility = visibility;
         }
 
-        // Mirror left-side parenthesized index arc: (001) .. (007)
-        // Same smoothstep fade & wrap-seam vanish so indices enter/exit in lockstep with titles
-        const idxArcX = -centerOutX + curveT * curveT * 62;
+        // Index (001)..(007) anchored with `right: 50%`: flanks photo left when active,
+        // converges smoothly beside its paired title above/below the photo (zero collision!)
+        const activeIdxX = -(photoHalfW + 22);
+        const pairGap = Math.max(
+          36,
+          baseArcTitleX * 1.15 - Math.max(0, abs - 1) * (baseArcTitleX * 0.4),
+        );
+        const arcIdxX = arcTitleX - pairGap;
+        const idxX = activeIdxX * (1 - tuckT) + arcIdxX * tuckT;
+        const idxBaseScale = Math.max(0.86, 1 - abs * 0.03);
         const idxScaleY =
-          Math.max(0.74, Math.min(1.68, baseScale * (1 + stretchAmt * 0.78))) *
+          Math.max(0.74, Math.min(1.62, idxBaseScale * (1 + stretchAmt * 0.72))) *
           exitScale;
         const idxScaleX =
-          Math.max(0.76, Math.min(1.04, baseScale * (1 - stretchAmt * 0.14))) *
+          Math.max(0.78, Math.min(1.04, idxBaseScale * (1 - stretchAmt * 0.14))) *
           exitScale;
-        const idxTransform = `translate3d(${idxArcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${idxScaleX.toFixed(3)}, ${idxScaleY.toFixed(3)})`;
-        const idxOpacity = 0.94 * edgeFade * introEase;
+        const idxTransform = `translate3d(${idxX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${idxScaleX.toFixed(3)}, ${idxScaleY.toFixed(3)})`;
+        const idxOpacity = 0.96 * edgeFade * introEase;
         const idxVisibility = idxOpacity <= 0.002 ? "hidden" : "visible";
 
         const lightI = lightIdxRefs.current[i];
@@ -508,6 +559,24 @@ export function ServicesPage({
         />
       </svg>
 
+      {/* Left-edge curved miniature thumbnail filmstrip */}
+      <div className="ap-srv-thumbs" aria-hidden="false">
+        {SHOWCASE_SERVICES.map((item, idx) => (
+          <button
+            key={item.id}
+            ref={(el) => {
+              thumbRefs.current[idx] = el;
+            }}
+            type="button"
+            className={`ap-srv-thumb ${activeIndex === idx ? "is-active" : ""}`}
+            onClick={() => scrollToService(idx)}
+            aria-label={`Jump to service ${item.id}: ${item.title}`}
+          >
+            <img src={item.image} alt="" draggable={false} />
+          </button>
+        ))}
+      </div>
+
       {/* Centered floating vertical filmstrip image drum */}
       <div className="ap-srv-stage-wrap">
         <div
@@ -598,8 +667,7 @@ export function ServicesPage({
         suspended={menuOpen}
       />
 
-      {/* Minimal Bottom Bar + scroll hint */}
-      <span className="ap-srv-hint">Scroll to explore</span>
+      {/* Minimal Bottom Bar matching HomeShowcase & auge-xp.com */}
       <footer className="ap-srv-bar">
         <div className="ap-srv-bar-group">
           <span>© 2026</span>
