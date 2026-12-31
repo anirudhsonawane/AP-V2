@@ -19,6 +19,12 @@ interface ServicesPageProps {
 const TOTAL = SHOWCASE_SERVICES.length;
 const LANDING_OFFSET = -3.1;
 const LANDING_DURATION_MS = 2150;
+const IDLE_DELAY_MS = 3400;
+const AUTO_STEP_DURATION_MS = 1180;
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
 function wrapSigned(offset: number, length: number): number {
   let o = ((offset % length) + length) % length;
@@ -70,8 +76,10 @@ export function ServicesPage({
   const darkTitleRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lightLine1Refs = useRef<(HTMLSpanElement | null)[]>([]);
   const lightLine2Refs = useRef<(HTMLSpanElement | null)[]>([]);
+  const lightCatRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const darkLine1Refs = useRef<(HTMLSpanElement | null)[]>([]);
   const darkLine2Refs = useRef<(HTMLSpanElement | null)[]>([]);
+  const darkCatRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const lightIdxRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const darkIdxRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const hitRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -79,13 +87,34 @@ export function ServicesPage({
 
   const targetPosRef = useRef(initialIndex);
   const currentPosRef = useRef(initialIndex + LANDING_OFFSET);
-  const cancelLandingRef = useRef<() => void>(() => {});
+  const cancelAutoMotionRef = useRef<() => void>(() => {});
+  const hoveringControlRef = useRef(false);
+  const lastInteractionRef = useRef(0);
   const revealedRef = useRef(revealed);
   const menuOpenRef = useRef(false);
   const lastActiveRef = useRef(initialIndex);
 
   revealedRef.current = revealed;
   menuOpenRef.current = menuOpen;
+
+  // Scramble the active service's category label cleanly as each new item settles (matches auge-xp.com)
+  useEffect(() => {
+    if (!revealed) return;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const item = SHOWCASE_SERVICES[activeIndex];
+    if (!item) return;
+    const cancel = startScramble(
+      lightCatRefs.current[activeIndex],
+      item.category.toUpperCase(),
+      520,
+      reducedMotion,
+      true,
+      darkCatRefs.current[activeIndex],
+    );
+    return cancel;
+  }, [activeIndex, revealed]);
 
   const triggerHoverScramble = useCallback((idx: number) => {
     const reducedMotion = window.matchMedia(
@@ -118,7 +147,8 @@ export function ServicesPage({
   }, []);
 
   const scrollToService = useCallback((targetServiceIdx: number) => {
-    cancelLandingRef.current();
+    cancelAutoMotionRef.current();
+    lastInteractionRef.current = performance.now();
     const current = targetPosRef.current;
     const baseWrapped = ((current % TOTAL) + TOTAL) % TOTAL;
     const delta = wrapSigned(targetServiceIdx - baseWrapped, TOTAL);
@@ -140,6 +170,10 @@ export function ServicesPage({
     const landingTo = initialIndex;
     let landingActive = !reducedMotion;
     let landingStartTime: number | null = null;
+    let autoStepActive = false;
+    let autoStartTime = 0;
+    let autoFrom = 0;
+    let autoTo = 0;
 
     if (reducedMotion) {
       currentPosRef.current = landingTo;
@@ -157,13 +191,19 @@ export function ServicesPage({
     let velSmooth = 0;
     let rafId = 0;
     let lastTime = performance.now();
+    lastInteractionRef.current = lastTime;
 
-    const cancelLanding = () => {
-      if (!landingActive) return;
-      landingActive = false;
-      targetPosRef.current = currentPosRef.current;
+    const cancelAutoMotion = () => {
+      if (landingActive) {
+        landingActive = false;
+        targetPosRef.current = currentPosRef.current;
+      }
+      if (autoStepActive) {
+        autoStepActive = false;
+        targetPosRef.current = currentPosRef.current;
+      }
     };
-    cancelLandingRef.current = cancelLanding;
+    cancelAutoMotionRef.current = cancelAutoMotion;
 
     const setWavePath = (d: string) => {
       darkBand.setAttribute("d", d);
@@ -183,7 +223,8 @@ export function ServicesPage({
     const onWheel = (event: WheelEvent) => {
       if (menuOpenRef.current || !revealedRef.current) return;
       event.preventDefault();
-      cancelLanding();
+      cancelAutoMotion();
+      lastInteractionRef.current = performance.now();
       targetPosRef.current += event.deltaY * 0.0046;
       scheduleSnap(220);
     };
@@ -196,7 +237,8 @@ export function ServicesPage({
       ) {
         return;
       }
-      cancelLanding();
+      cancelAutoMotion();
+      lastInteractionRef.current = performance.now();
       if (snapTimer !== null) {
         window.clearTimeout(snapTimer);
         snapTimer = null;
@@ -208,6 +250,7 @@ export function ServicesPage({
 
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging) return;
+      lastInteractionRef.current = performance.now();
       targetPosRef.current =
         dragStartTarget - (event.clientY - dragStartY) * 0.0056;
     };
@@ -215,16 +258,19 @@ export function ServicesPage({
     const onPointerUp = () => {
       if (!dragging) return;
       dragging = false;
+      lastInteractionRef.current = performance.now();
       scheduleSnap(60);
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (menuOpenRef.current || !revealedRef.current) return;
       if (event.key === "ArrowDown" || event.key === "PageDown") {
-        cancelLanding();
+        cancelAutoMotion();
+        lastInteractionRef.current = performance.now();
         targetPosRef.current = Math.round(targetPosRef.current) + 1;
       } else if (event.key === "ArrowUp" || event.key === "PageUp") {
-        cancelLanding();
+        cancelAutoMotion();
+        lastInteractionRef.current = performance.now();
         targetPosRef.current = Math.round(targetPosRef.current) - 1;
       }
     };
@@ -259,13 +305,47 @@ export function ServicesPage({
             landingActive = false;
             currentPosRef.current = landingTo;
             targetPosRef.current = landingTo;
+            lastInteractionRef.current = now;
           }
+        }
+      } else if (autoStepActive) {
+        const p = Math.min(1, (now - autoStartTime) / AUTO_STEP_DURATION_MS);
+        const eased = easeInOutCubic(p);
+        const nextPos = autoFrom + (autoTo - autoFrom) * eased;
+        const velPerSec = (nextPos - currentPosRef.current) / dt;
+        currentPosRef.current = nextPos;
+        motionSignal = Math.max(-1.45, Math.min(1.45, velPerSec / 4.8));
+        if (p >= 1) {
+          autoStepActive = false;
+          currentPosRef.current = autoTo;
+          targetPosRef.current = autoTo;
+          lastInteractionRef.current = now;
         }
       } else {
         const diff = targetPosRef.current - currentPosRef.current;
         const lerp = reducedMotion ? 1 : 1 - Math.exp(-6.8 * dt);
         currentPosRef.current += diff * lerp;
         motionSignal = diff;
+
+        // Reset idle countdown while dragging, menu is open, or hovering titles/thumbnails
+        if (
+          !revealedRef.current ||
+          dragging ||
+          menuOpenRef.current ||
+          hoveringControlRef.current ||
+          Math.abs(diff) >= 0.015
+        ) {
+          lastInteractionRef.current = now;
+        } else if (
+          !reducedMotion &&
+          now - lastInteractionRef.current >= IDLE_DELAY_MS
+        ) {
+          // Gentle delayed +1 slot auto-switch when resting idle (matches auge-xp.com)
+          autoStepActive = true;
+          autoStartTime = now;
+          autoFrom = currentPosRef.current;
+          autoTo = Math.round(currentPosRef.current) + 1;
+        }
       }
 
       const pos = currentPosRef.current;
@@ -522,6 +602,7 @@ export function ServicesPage({
     titleArr: React.MutableRefObject<(HTMLDivElement | null)[]>,
     line1Arr: React.MutableRefObject<(HTMLSpanElement | null)[]>,
     line2Arr: React.MutableRefObject<(HTMLSpanElement | null)[]>,
+    catArr: React.MutableRefObject<(HTMLSpanElement | null)[]>,
     idxArr: React.MutableRefObject<(HTMLSpanElement | null)[]>,
   ) =>
     SHOWCASE_SERVICES.map((item, idx) => {
@@ -562,7 +643,14 @@ export function ServicesPage({
                 </span>
               ) : null}
             </span>
-            <span className="ap-srv-title-cat">{item.category}</span>
+            <span
+              ref={(el) => {
+                catArr.current[idx] = el;
+              }}
+              className="ap-srv-title-cat"
+            >
+              {item.category}
+            </span>
           </div>
         </div>
       );
@@ -617,6 +705,13 @@ export function ServicesPage({
             className={`ap-srv-thumb ${activeIndex === idx ? "is-active" : ""}`}
             data-card-idx={idx + 1}
             onClick={() => scrollToService(idx)}
+            onPointerEnter={() => {
+              hoveringControlRef.current = true;
+            }}
+            onPointerLeave={() => {
+              hoveringControlRef.current = false;
+              lastInteractionRef.current = performance.now();
+            }}
             aria-label={`Jump to service ${item.id}: ${item.title}`}
           >
             <img src={item.image} alt="" draggable={false} />
@@ -652,6 +747,7 @@ export function ServicesPage({
           lightTitleRefs,
           lightLine1Refs,
           lightLine2Refs,
+          lightCatRefs,
           lightIdxRefs,
         )}
       </div>
@@ -660,6 +756,7 @@ export function ServicesPage({
           darkTitleRefs,
           darkLine1Refs,
           darkLine2Refs,
+          darkCatRefs,
           darkIdxRefs,
         )}
       </div>
@@ -677,7 +774,14 @@ export function ServicesPage({
               type="button"
               className="ap-srv-hit"
               onClick={() => scrollToService(idx)}
-              onPointerEnter={() => triggerHoverScramble(idx)}
+              onPointerEnter={() => {
+                hoveringControlRef.current = true;
+                triggerHoverScramble(idx);
+              }}
+              onPointerLeave={() => {
+                hoveringControlRef.current = false;
+                lastInteractionRef.current = performance.now();
+              }}
               aria-label={`Focus service ${item.id}: ${item.title}`}
             >
               <span className="ap-srv-title-line">{line1}</span>
