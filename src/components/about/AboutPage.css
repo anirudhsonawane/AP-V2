@@ -1,18 +1,20 @@
 /* =========================================
-   AP-V2 — ABOUT PAGE HERO
-   Exact auge-xp.com/about recording match
-   Palette: Dusk Blue (#26538D) × Azure Mist (#F0FFFF)
+   AP-V2 — ABOUT PAGE (HERO + SECTION 2)
+   Exact Figma (AP-About-S2-RealSite-1440x900)
+   & scroll recording (1.27.25 PM) match
 ========================================= */
 
 .ap-about {
   --about-bg: #0c1e36;
+  --about-ink: var(--azure-mist);
+  /* Dual-tone highlight accent aligned with Dusk Blue × Azure Mist (swap to #fef49c for yellow!) */
+  --about-accent: #7cc4fa;
   position: relative;
   width: 100%;
-  height: 100dvh;
-  min-height: 560px;
-  overflow: hidden;
+  min-height: 100dvh;
   background: var(--about-bg);
-  color: var(--azure-mist);
+  color: var(--about-ink);
+  overflow-x: clip;
   user-select: none;
 }
 
@@ -25,15 +27,20 @@
   color: var(--about-bg);
 }
 
-/* === FULL-VIEWPORT CENTERED KINETIC STAGE === */
-.ap-about-stage {
+/* =========================================
+   SECTION 1 — KINETIC HERO (OUR STORY)
+========================================= */
+
+.ap-about-hero {
   position: relative;
   z-index: 5;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
+  min-height: 560px;
   display: grid;
   place-items: center;
   padding: 0 clamp(16px, 3vw, 48px);
+  overflow: hidden;
 }
 
 .ap-about-word {
@@ -43,7 +50,9 @@
   place-items: center;
   text-align: center;
   line-height: 0.84;
-  transform: translateY(-2.5vh);
+  transform: translate3d(0, -22px, 0);
+  transform-origin: center center;
+  will-change: transform, opacity;
 }
 
 /* Locked cap-height across OUR / STORY / OUR STORY (~82% viewport width, zero overflow) */
@@ -55,7 +64,7 @@
   line-height: 0.84;
   letter-spacing: -0.036em;
   text-transform: uppercase;
-  color: var(--azure-mist);
+  color: var(--about-ink);
   white-space: nowrap;
   cursor: default;
 }
@@ -64,9 +73,9 @@
   letter-spacing: -0.038em;
 }
 
-/* === BOTTOM-CENTER SCRAMBLING MICRO-LABEL ("HELLO") === */
+/* Bottom-center scrambling micro-label cue (scrolls naturally up with hero!) */
 .ap-about-cue {
-  position: fixed;
+  position: absolute;
   left: 50%;
   bottom: clamp(58px, 11.5vh, 108px);
   z-index: 12;
@@ -79,18 +88,18 @@
   letter-spacing: 0.055em;
   line-height: 1;
   text-transform: uppercase;
-  color: var(--azure-mist);
+  color: var(--about-ink);
   white-space: nowrap;
   cursor: default;
 }
 
-/* === SUBTLE BOTTOM-RIGHT PREVIEW PEEK (matches 00:05.9 -> 00:08.4 strip) === */
+/* Bottom-right preview peek aligned with Section 2 Photo 01 (scrolls seamlessly with hero!) */
 .ap-about-peek {
-  position: fixed;
-  right: clamp(72px, 10vw, 146px);
+  position: absolute;
+  right: clamp(72px, 9.5vw, 138px);
   bottom: 0;
   z-index: 4;
-  width: clamp(138px, 15vw, 216px);
+  width: clamp(148px, 15.1vw, 218px);
   height: clamp(42px, 6vh, 54px);
   overflow: hidden;
   background: #163358;
@@ -124,7 +133,6 @@
     transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Soft top-to-bottom tint keeps Azure Mist footer links razor-crisp over the peek */
 .ap-about-peek-scrim {
   position: absolute;
   inset: 0;
@@ -136,7 +144,193 @@
   pointer-events: none;
 }
 
-/* === MINIMAL BOTTOM BAR (matches HomeShowcase & ServicesPage) === */
+/* =========================================
+   SECTION 2 — EDITORIAL STATEMENT POSTER
+   Exact Figma 1440×900 proportions
+========================================= */
+
+.ap-about-s2 {
+  position: relative;
+  z-index: 6;
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(32px, 4vh, 52px) clamp(20px, 6.4vw, 96px) clamp(92px, 11vh, 124px);
+}
+
+.ap-s2-grid {
+  width: 100%;
+  max-width: 1320px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2.6vw, 34px);
+}
+
+.ap-s2-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(16px, 2.6vw, 40px);
+  will-change: transform, opacity;
+}
+
+/* Display typography matching AP-About-S2-RealSite-1440x900 */
+.ap-s2-line {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: clamp(2.8rem, 8.2vw, 7.6rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.028em;
+  text-transform: uppercase;
+  color: var(--about-ink);
+  white-space: nowrap;
+}
+
+.ap-s2-line--1 {
+  font-size: clamp(2.9rem, 8.8vw, 8.2rem);
+}
+
+.ap-s2-line--4 {
+  font-size: clamp(2.85rem, 8.4vw, 7.8rem);
+}
+
+.ap-s2-paren {
+  font-weight: 400;
+}
+
+.ap-s2-serif {
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.1em;
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+  padding: 0 0.03em 0 0.01em;
+}
+
+.ap-s2-accent {
+  color: var(--about-accent);
+}
+
+.ap-s2-gap {
+  margin-left: 0.16em;
+}
+
+/* Row 1 right cluster: vertical ©2026 + Photo 01 */
+.ap-s2-r1-media {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(8px, 1vw, 14px);
+  margin-right: clamp(28px, 4.5vw, 56px);
+}
+
+.ap-s2-year {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: clamp(0.95rem, 1.52vw, 1.38rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--about-ink);
+  padding-top: 8px;
+}
+
+/* Photo windows with live scroll parallax + crisp reel switching */
+.ap-s2-photo {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #163358;
+}
+
+.ap-s2-photo--1 {
+  width: clamp(138px, 15.1vw, 218px);
+  aspect-ratio: 218 / 190;
+}
+
+.ap-s2-photo--2 {
+  width: clamp(148px, 16.25vw, 234px);
+  aspect-ratio: 234 / 192;
+}
+
+.ap-s2-photo--3 {
+  width: clamp(200px, 23vw, 332px);
+  aspect-ratio: 332 / 196;
+}
+
+.ap-s2-photo--4 {
+  width: clamp(152px, 16.8vw, 242px);
+  aspect-ratio: 242 / 156;
+}
+
+.ap-s2-photo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.12);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.ap-s2-photo-reel {
+  opacity: 0;
+}
+
+.ap-s2-photo-reel.is-active {
+  opacity: 1;
+}
+
+/* Row 2 layout: curved arrow + Photo 02 + “EXPERIENCE */
+.ap-s2-row--2 {
+  justify-content: flex-start;
+  gap: clamp(18px, 3vw, 44px);
+}
+
+.ap-s2-arrow {
+  width: clamp(68px, 9.6vw, 146px);
+  height: auto;
+  flex-shrink: 0;
+  color: var(--about-ink);
+  align-self: flex-start;
+  margin-top: -6px;
+}
+
+/* Row 3 layout: DRIVEN BY” + Photo 03 + rotating 6-petal flower asterisk */
+.ap-s2-row--3 {
+  justify-content: space-between;
+  gap: clamp(16px, 2.8vw, 40px);
+}
+
+.ap-s2-asterisk {
+  width: clamp(72px, 9vw, 134px);
+  height: clamp(72px, 9vw, 134px);
+  flex-shrink: 0;
+  color: var(--about-ink);
+  margin-right: clamp(20px, 4.2vw, 64px);
+}
+
+/* Row 4 layout: Photo 04 + EXCELLENCE */
+.ap-s2-row--4 {
+  justify-content: flex-start;
+  gap: clamp(20px, 3.8vw, 56px);
+}
+
+/* =========================================
+   FIXED MINIMAL BOTTOM BAR
+========================================= */
+
 .ap-about-bar {
   position: fixed;
   left: 0;
@@ -153,8 +347,13 @@
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--azure-mist);
+  color: var(--about-ink);
   opacity: 0.92;
+  background: linear-gradient(
+    to top,
+    rgba(12, 30, 54, 0.78) 0%,
+    rgba(12, 30, 54, 0) 100%
+  );
 }
 
 .ap-about-bar a {
@@ -177,7 +376,6 @@
   gap: 10px;
 }
 
-/* Accessibility helper (already defined in HomeShowcase.css, duplicated safely for standalone isolation) */
 .ap-about .ap-sr-only {
   position: absolute;
   width: 1px;
@@ -190,9 +388,13 @@
   border: 0;
 }
 
+/* =========================================
+   MOBILE (mirrors AP-About-S2-RealSite-Mobile-375x667)
+========================================= */
+
 @media (max-width: 780px) {
   .ap-about-word {
-    transform: translateY(-4vh);
+    transform: translate3d(0, -4vh, 0);
   }
 
   .ap-about-word-text {
@@ -207,6 +409,75 @@
     display: none;
   }
 
+  .ap-about-s2 {
+    padding: 40px 18px 110px;
+  }
+
+  .ap-s2-grid {
+    gap: 18px;
+  }
+
+  .ap-s2-row {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .ap-s2-line,
+  .ap-s2-line--1,
+  .ap-s2-line--4 {
+    font-size: clamp(2.35rem, 11.8vw, 3.8rem);
+  }
+
+  .ap-s2-r1-media {
+    width: 100%;
+    justify-content: flex-end;
+    margin-right: 0;
+  }
+
+  .ap-s2-photo--1 {
+    width: 66%;
+    aspect-ratio: 235 / 92;
+  }
+
+  .ap-s2-arrow {
+    width: 58px;
+    margin-top: 0;
+  }
+
+  .ap-s2-row--2 {
+    justify-content: space-between;
+  }
+
+  .ap-s2-photo--2 {
+    width: 34%;
+    aspect-ratio: 118 / 82;
+  }
+
+  .ap-s2-row--3 {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ap-s2-photo--3 {
+    width: 100%;
+    aspect-ratio: 212 / 84;
+  }
+
+  .ap-s2-asterisk {
+    display: none;
+  }
+
+  .ap-s2-row--4 {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .ap-s2-photo--4 {
+    width: 100%;
+    aspect-ratio: 242 / 128;
+  }
+
   .ap-hide-mobile {
     display: none;
   }
@@ -215,7 +486,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ap-about-peek,
   .ap-about-peek-img,
-  .ap-about-bar a {
+  .ap-about-bar a,
+  .ap-s2-row,
+  .ap-s2-photo-img {
     transition: none;
+    transform: none !important;
   }
 }
