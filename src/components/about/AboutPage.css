@@ -46,11 +46,11 @@
   transform: translateY(-2.5vh);
 }
 
-/* Locked cap-height across YOU / ARE / IN / AYUSH (mirrors AUGE 504px / 1440px proportion) */
+/* Locked cap-height across OUR / STORY / OUR STORY (~82% viewport width, zero overflow) */
 .ap-about-word-text {
   display: block;
   font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(4.6rem, 25.5vw, 24.5rem);
+  font-size: clamp(2.8rem, 13.8vw, 13.5rem);
   font-weight: 700;
   line-height: 0.84;
   letter-spacing: -0.036em;
@@ -196,7 +196,7 @@
   }
 
   .ap-about-word-text {
-    font-size: clamp(3.6rem, 23vw, 8.2rem);
+    font-size: clamp(2.4rem, 13.4vw, 5.4rem);
   }
 
   .ap-about-cue {

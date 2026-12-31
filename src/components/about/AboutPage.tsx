@@ -15,11 +15,11 @@ interface AboutPageProps {
   onOpenServices: (serviceIdx?: number) => void;
 }
 
-const HERO_SEQUENCE = ["YOU", "ARE", "IN", "AYUSH"] as const;
+const HERO_SEQUENCE = ["OUR", "STORY", "OUR STORY"] as const;
 const CUE_LABEL = "HELLO";
 
-/** Exact frame-matched timing (ms) from reference recording 00:05.4 -> 00:06.8 */
-const WORD_CUTS_MS = [0, 500, 880, 1260] as const;
+/** Exact frame-matched hard-cut cadence (ms) settling permanently on OUR STORY */
+const WORD_CUTS_MS = [0, 480, 960] as const;
 const CUE_SCRAMBLE_MS = 1480;
 
 /** Subtle peeking preview frames behind the bottom-right footer bar */
@@ -33,7 +33,7 @@ const PEEK_CUTS_MS = [420, 780, 1140] as const;
 
 /**
  * About Page Hero (exact auge-xp.com/about recording match in Dusk Blue × Azure Mist):
- * - Monumental crisp hard-cut word strobe: YOU → ARE → IN → AYUSH
+ * - Monumental crisp hard-cut word strobe: OUR → STORY → OUR STORY
  * - Simultaneous bottom-center glyph-scramble micro-label settling on HELLO
  * - Subtle bottom-right rising preview strip peeking beneath the legal footer
  * - Shared CRT-glitch CornerLogo (light tone), seamless MorphMenu, and difference CustomCursor
@@ -88,7 +88,7 @@ export function AboutPage({
 
     const timers: number[] = [];
 
-    // Crisp editorial hard-cut strobe: YOU -> ARE -> IN -> AYUSH
+    // Crisp editorial hard-cut strobe: OUR -> STORY -> OUR STORY
     setWordIdx(0);
     for (let i = 1; i < HERO_SEQUENCE.length; i++) {
       timers.push(
@@ -98,7 +98,7 @@ export function AboutPage({
       );
     }
 
-    // Simultaneous bottom-center micro-label decode settling right as AYUSH lands
+    // Simultaneous bottom-center micro-label decode settling right after OUR STORY lands
     cancelCueScrambleRef.current();
     cancelCueScrambleRef.current = startScramble(
       cueRef.current,
@@ -133,8 +133,8 @@ export function AboutPage({
     >
       {/* Monumental centered kinetic hero wordmark */}
       <section className="ap-about-stage" aria-label="Introduction">
-        <h1 className="ap-about-word" aria-label="About Ayush Pharma and Engineering">
-          <span className="ap-sr-only">About Ayush Pharma &amp; Engineering</span>
+        <h1 className="ap-about-word" aria-label="Our Story — Ayush Pharma and Engineering">
+          <span className="ap-sr-only">Our Story — Ayush Pharma &amp; Engineering</span>
           <span
             className={`ap-about-word-text ${isFinalWord ? "is-final" : ""}`}
             aria-hidden="true"
