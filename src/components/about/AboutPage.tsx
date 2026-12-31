@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { startScramble } from "../../utils/scramble";
 import { CornerLogo } from "../brand/CornerLogo";
 import { CustomCursor } from "../cursor/CustomCursor";
 import { MorphMenu } from "../menu/MorphMenu";
 import "./AboutPage.css";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface AboutPageProps {
   /** Becomes true right as the curved wave transition begins peeling upward. */
@@ -21,12 +24,65 @@ const CUE_LABEL = "HELLO";
 const STEP_SECONDS = 0.48;
 const CUE_SCRAMBLE_MS = 1680;
 
+/** Fast editorial hard-cut image reels matching reference recording */
+const ROW1_REEL = [
+  "/assets/services/airflow.jpg",
+  "/assets/services/hvac.jpg",
+  "/assets/services/gas-sampling.jpg",
+  "/assets/services/pure-steam.jpg",
+  "/assets/services/csv-validation.jpg",
+] as const;
+
+const ROW4_REEL = [
+  "/assets/services/aseptic.jpg",
+  "/assets/services/cleanroom.jpg",
+  "/assets/services/csv-validation.jpg",
+  "/assets/services/airflow.jpg",
+] as const;
+
+const UPPER_ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/** Single-letter random glyph flicker (matches 00:03.5 WHP / EQP / XECOMES in recording) */
+function triggerSingleGlyphFlicker(container: HTMLElement | null): (() => void) | null {
+  if (!container) return null;
+  const spans = Array.from(container.querySelectorAll<HTMLElement>("[data-glyph]"));
+  if (spans.length === 0) return null;
+
+  const target = spans[Math.floor(Math.random() * spans.length)];
+  const original = target.dataset.glyph ?? target.textContent ?? "";
+  if (!original || !/[A-Z]/.test(original)) return null;
+
+  let ticks = 0;
+  const maxTicks = 4;
+  const id = window.setInterval(() => {
+    ticks += 1;
+    if (ticks >= maxTicks) {
+      target.textContent = original;
+      window.clearInterval(id);
+    } else {
+      target.textContent = UPPER_ALPHA[Math.floor(Math.random() * UPPER_ALPHA.length)];
+    }
+  }, 68);
+
+  target.textContent = UPPER_ALPHA[Math.floor(Math.random() * UPPER_ALPHA.length)];
+  return () => {
+    window.clearInterval(id);
+    target.textContent = original;
+  };
+}
+
 /**
- * About Page — Step 1 (Hero only)
- * Matches the attached reference frame in AP-V2 Home (#f0ffff) × Transition (#26538d) colours:
- * - Smooth GSAP timeline: YOU → ARE → AT → AYUSH (stops permanently on AYUSH)
- * - Bottom-center HELLO scramble cue (hover replays)
- * - Shared CornerLogo, MorphMenu, CustomCursor, and minimal footer bar
+ * About Page — Step 1 (Hero) + Step 2 (Statement Poster)
+ * Home colour (#f0ffff Azure Mist) × Transition colour (#26538d Dusk Blue)
+ * Native scrolling + GSAP ScrollTrigger (exact auge-xp.com architecture):
+ * - Step 1: Smooth GSAP timeline YOU → ARE → AT → AYUSH (stops at AYUSH) + HELLO scramble
+ * - Step 2: Single continuous Photo 01 peeking 54px behind footer at scrollY=0,
+ *   4 asymmetric editorial rows matching AP-About-S2-RealSite-1440x900:
+ *   Row 1: (BUILT ON *)   ©2026 (digit roll)   [Photo 01 fast reel]
+ *   Row 2: ↳ (draw-on SVG)   [about-airflow.mp4 looping video]   “EXPERIENCE
+ *   Row 3: DRIVEN BY”   [about-aseptic.mp4 looping video]   ✳ (rotating asterisk)
+ *   Row 4: [Photo 04 fast reel]   EXCELLENCE
+ *   + subtle velocity lens-tilt settling dead-flat at rest + single-letter glyph flickers
  */
 export function AboutPage({
   revealed = true,
@@ -35,9 +91,20 @@ export function AboutPage({
 }: AboutPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [wordIdx, setWordIdx] = useState(0);
+  const [row1ReelIdx, setRow1ReelIdx] = useState(0);
+  const [row4ReelIdx, setRow4ReelIdx] = useState(0);
+  const [yearText, setYearText] = useState("©2026");
 
-  const wordRef = useRef<HTMLSpanElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
+  const heroWordRef = useRef<HTMLSpanElement>(null);
   const cueRef = useRef<HTMLSpanElement>(null);
+  const s2Ref = useRef<HTMLElement>(null);
+  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const wordRefs = useRef<(HTMLParagraphElement | null)[]>([]);
+  const mediaBoxRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const arrowPathRef = useRef<SVGPathElement>(null);
+  const arrowHeadRef = useRef<SVGPathElement>(null);
+  const asteriskRef = useRef<SVGGElement>(null);
   const cancelCueRef = useRef<() => void>(() => {});
 
   const replayCueScramble = () => {
@@ -60,8 +127,9 @@ export function AboutPage({
     window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
 
+  // Step 1 — Smooth GSAP hero sequence: YOU → ARE → AT → AYUSH (stops at AYUSH)
   useEffect(() => {
-    const wordEl = wordRef.current;
+    const wordEl = heroWordRef.current;
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -81,7 +149,6 @@ export function AboutPage({
       return;
     }
 
-    // Simultaneous bottom-center HELLO decode scramble
     cancelCueRef.current();
     cancelCueRef.current = startScramble(
       cueRef.current,
@@ -91,7 +158,6 @@ export function AboutPage({
       true,
     );
 
-    // Smooth GSAP word sequence: YOU -> ARE -> AT -> AYUSH (stops at AYUSH)
     const tl = gsap.timeline();
     HERO_SEQUENCE.forEach((_, idx) => {
       const startAt = idx * STEP_SECONDS;
@@ -119,11 +185,213 @@ export function AboutPage({
     };
   }, [revealed]);
 
+  // Fast hard-cut image reels on Row 1 & Row 4
+  useEffect(() => {
+    if (!revealed) return;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reducedMotion) return;
+
+    const t1 = window.setInterval(() => {
+      setRow1ReelIdx((prev) => (prev + 1) % ROW1_REEL.length);
+    }, 760);
+
+    const t4 = window.setInterval(() => {
+      setRow4ReelIdx((prev) => (prev + 1) % ROW4_REEL.length);
+    }, 980);
+
+    return () => {
+      window.clearInterval(t1);
+      window.clearInterval(t4);
+    };
+  }, [revealed]);
+
+  // Step 2 — Native scroll + GSAP ScrollTrigger
+  useEffect(() => {
+    const root = rootRef.current;
+    const s2 = s2Ref.current;
+    if (!root || !s2) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    const arrowBody = arrowPathRef.current;
+    const arrowHead = arrowHeadRef.current;
+    const bodyLen = arrowBody ? arrowBody.getTotalLength() : 200;
+    const headLen = arrowHead ? arrowHead.getTotalLength() : 80;
+
+    if (arrowBody) {
+      arrowBody.style.strokeDasharray = `${bodyLen}`;
+      arrowBody.style.strokeDashoffset = reducedMotion ? "0" : `${bodyLen}`;
+    }
+    if (arrowHead) {
+      arrowHead.style.strokeDasharray = `${headLen}`;
+      arrowHead.style.strokeDashoffset = reducedMotion ? "0" : `${headLen}`;
+    }
+
+    if (reducedMotion) return;
+
+    let yearRaf: number | null = null;
+    const cleanupFns: Array<() => void> = [];
+
+    const runYearRoll = () => {
+      if (yearRaf !== null) cancelAnimationFrame(yearRaf);
+      const start = performance.now();
+      const dur = 820;
+      const target = "2026";
+      let lastSwap = 0;
+
+      const step = (now: number) => {
+        const p = Math.min(1, (now - start) / dur);
+        if (p >= 1) {
+          setYearText("©2026");
+          yearRaf = null;
+          return;
+        }
+        if (now - lastSwap >= 44) {
+          lastSwap = now;
+          const settled = Math.floor(p * 4.2);
+          let out = "©";
+          for (let i = 0; i < 4; i++) {
+            out += i < settled ? target[i] : String(Math.floor(Math.random() * 10));
+          }
+          setYearText(out);
+        }
+        yearRaf = requestAnimationFrame(step);
+      };
+      yearRaf = requestAnimationFrame(step);
+    };
+
+    const ctx = gsap.context(() => {
+      // 1. Subtle velocity skew/lens lean on fast scroll (matches 00:01.0 -> 00:02.5, dead-flat at rest!)
+      const heroSkewTo = heroWordRef.current
+        ? gsap.quickTo(heroWordRef.current, "skewX", { duration: 0.45, ease: "power3.out" })
+        : null;
+      const wordSkewTo = wordRefs.current
+        .filter((el): el is HTMLParagraphElement => el !== null)
+        .map((el) => gsap.quickTo(el, "skewX", { duration: 0.5, ease: "power3.out" }));
+
+      let settleTimer: number | null = null;
+      ScrollTrigger.create({
+        trigger: root,
+        start: "top top",
+        end: "bottom bottom",
+        onUpdate: (self) => {
+          const norm = gsap.utils.clamp(-1, 1, self.getVelocity() / 2200);
+          heroSkewTo?.(norm * -2.6);
+          wordSkewTo.forEach((fn, i) => fn(norm * (i % 2 === 0 ? -1.8 : 1.5)));
+
+          if (settleTimer !== null) window.clearTimeout(settleTimer);
+          settleTimer = window.setTimeout(() => {
+            heroSkewTo?.(0);
+            wordSkewTo.forEach((fn) => fn(0));
+          }, 80);
+        },
+      });
+
+      // 2. ©2026 rolling digits on enter / re-enter
+      ScrollTrigger.create({
+        trigger: s2,
+        start: "top 88%",
+        onEnter: runYearRoll,
+        onEnterBack: runYearRoll,
+      });
+
+      // 3. Single-letter glyph flickers on each row entering view
+      rowRefs.current.forEach((row, idx) => {
+        if (!row) return;
+        ScrollTrigger.create({
+          trigger: row,
+          start: "top 86%",
+          onEnter: () => {
+            const cancel = triggerSingleGlyphFlicker(wordRefs.current[idx]);
+            if (cancel) cleanupFns.push(cancel);
+          },
+          onEnterBack: () => {
+            const cancel = triggerSingleGlyphFlicker(wordRefs.current[idx]);
+            if (cancel) cleanupFns.push(cancel);
+          },
+        });
+      });
+
+      // 4. Curved ↳ arrow stroke-draw scrubbed directly with ScrollTrigger
+      if (arrowBody && arrowHead && rowRefs.current[1]) {
+        const arrowTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: rowRefs.current[1],
+            start: "top 88%",
+            end: "top 34%",
+            scrub: 0.6,
+          },
+        });
+        arrowTl
+          .to(arrowBody, { strokeDashoffset: 0, duration: 0.72, ease: "none" })
+          .to(arrowHead, { strokeDashoffset: 0, duration: 0.28, ease: "none" }, 0.68);
+      }
+
+      // 5. 6-petal flower asterisk bi-directional rotation scrubbed with ScrollTrigger
+      if (asteriskRef.current) {
+        gsap.fromTo(
+          asteriskRef.current,
+          { rotation: 0, transformOrigin: "0 0" },
+          {
+            rotation: 260,
+            transformOrigin: "0 0",
+            ease: "none",
+            scrollTrigger: {
+              trigger: s2,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.7,
+            },
+          },
+        );
+      }
+
+      // 6. Subtle inner vertical filmstrip parallax inside all 4 photo/video windows
+      mediaBoxRefs.current.forEach((box) => {
+        if (!box) return;
+        const inner = box.querySelectorAll<HTMLElement>(".ap-s2-photo-img");
+        if (inner.length === 0) return;
+        gsap.fromTo(
+          inner,
+          { yPercent: -6, scale: 1.14 },
+          {
+            yPercent: 6,
+            scale: 1.14,
+            ease: "none",
+            scrollTrigger: {
+              trigger: box,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.65,
+            },
+          },
+        );
+      });
+
+      cleanupFns.push(() => {
+        if (settleTimer !== null) window.clearTimeout(settleTimer);
+      });
+    }, root);
+
+    document.fonts?.ready?.then(() => ScrollTrigger.refresh());
+
+    return () => {
+      ctx.revert();
+      if (yearRaf !== null) cancelAnimationFrame(yearRaf);
+      cleanupFns.forEach((fn) => fn());
+    };
+  }, []);
+
   const activeWord = HERO_SEQUENCE[wordIdx] ?? HERO_SEQUENCE[0];
   const isFinalWord = wordIdx === HERO_SEQUENCE.length - 1;
 
   return (
     <main
+      ref={rootRef}
       className={`ap-about ${revealed ? "is-revealed" : ""}`}
       aria-label="About Ayush Pharma & Engineering"
     >
@@ -132,7 +400,7 @@ export function AboutPage({
         <h1 className="ap-about-word" aria-label="Ayush Pharma and Engineering">
           <span className="ap-sr-only">Ayush Pharma &amp; Engineering</span>
           <span
-            ref={wordRef}
+            ref={heroWordRef}
             className={`ap-about-word-text ${isFinalWord ? "is-final" : ""}`}
             aria-hidden="true"
           >
@@ -145,6 +413,265 @@ export function AboutPage({
           className="ap-about-cue"
           onMouseEnter={replayCueScramble}
         />
+      </section>
+
+      {/* Step 2 — Editorial Statement Poster (Photo 01 peeks 54px up into Hero bottom fold!) */}
+      <section
+        ref={s2Ref}
+        className="ap-about-s2"
+        aria-label="Built on experience, driven by excellence"
+      >
+        <div className="ap-s2-grid">
+          {/* ROW 1: (BUILT ON *)   ©2026   [Photo 01 fast cycling reel] */}
+          <div
+            ref={(el) => {
+              rowRefs.current[0] = el;
+            }}
+            className="ap-s2-row ap-s2-row--1"
+          >
+            <p
+              ref={(el) => {
+                wordRefs.current[0] = el;
+              }}
+              className="ap-s2-line ap-s2-line--1"
+              onMouseEnter={() => triggerSingleGlyphFlicker(wordRefs.current[0])}
+            >
+              <span className="ap-s2-paren">(</span>
+              <span className="ap-s2-serif">
+                <span data-glyph="B">B</span>
+                <span data-glyph="U">U</span>
+                <span data-glyph="I">I</span>
+              </span>
+              <span className="ap-s2-accent">
+                <span data-glyph="L">L</span>
+                <span data-glyph="T">T</span>
+              </span>
+              <span className="ap-s2-gap">
+                <span data-glyph="O">O</span>
+                <span data-glyph="N">N</span>
+              </span>
+              <span className="ap-s2-paren ap-s2-gap">*)</span>
+            </p>
+
+            <div className="ap-s2-r1-media">
+              <span className="ap-s2-year" aria-label="Year 2026">
+                {yearText}
+              </span>
+              <div
+                ref={(el) => {
+                  mediaBoxRefs.current[0] = el;
+                }}
+                className="ap-s2-photo ap-s2-photo--1"
+              >
+                {ROW1_REEL.map((src, idx) => (
+                  <img
+                    key={src}
+                    src={src}
+                    alt={idx === 0 ? "Airflow visualisation inside a sterile cleanroom" : ""}
+                    className={`ap-s2-photo-img ap-s2-photo-reel ${row1ReelIdx === idx ? "is-active" : ""}`}
+                    draggable={false}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* ROW 2: ↳   [about-airflow.mp4 looping video]   “EXPERIENCE */}
+          <div
+            ref={(el) => {
+              rowRefs.current[1] = el;
+            }}
+            className="ap-s2-row ap-s2-row--2"
+          >
+            <svg
+              className="ap-s2-arrow"
+              viewBox="0 0 156 156"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                ref={arrowPathRef}
+                d="M18 14 C18 78 60 122 140 130"
+                stroke="currentColor"
+                strokeWidth="4.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                ref={arrowHeadRef}
+                d="M118 106 L145 131 L112 147"
+                stroke="currentColor"
+                strokeWidth="4.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+
+            <div
+              ref={(el) => {
+                mediaBoxRefs.current[1] = el;
+              }}
+              className="ap-s2-photo ap-s2-photo--2"
+            >
+              <video
+                src="/assets/about/about-airflow.mp4"
+                poster="/assets/services/pure-steam.jpg"
+                className="ap-s2-photo-img"
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="auto"
+                aria-label="Cleanroom airflow validation instrument calibration video"
+              />
+            </div>
+
+            <p
+              ref={(el) => {
+                wordRefs.current[1] = el;
+              }}
+              className="ap-s2-line ap-s2-line--2"
+              onMouseEnter={() => triggerSingleGlyphFlicker(wordRefs.current[1])}
+            >
+              <span>“</span>
+              <span data-glyph="E">E</span>
+              <span className="ap-s2-serif" data-glyph="X">
+                X
+              </span>
+              <span className="ap-s2-accent">
+                <span data-glyph="P">P</span>
+                <span data-glyph="E">E</span>
+              </span>
+              <span data-glyph="R">R</span>
+              <span className="ap-s2-serif ap-s2-accent" data-glyph="I">
+                I
+              </span>
+              <span data-glyph="E">E</span>
+              <span data-glyph="N">N</span>
+              <span data-glyph="C">C</span>
+              <span data-glyph="E">E</span>
+            </p>
+          </div>
+
+          {/* ROW 3: DRIVEN BY”   [about-aseptic.mp4 looping video]   ✳ */}
+          <div
+            ref={(el) => {
+              rowRefs.current[2] = el;
+            }}
+            className="ap-s2-row ap-s2-row--3"
+          >
+            <p
+              ref={(el) => {
+                wordRefs.current[2] = el;
+              }}
+              className="ap-s2-line ap-s2-line--3"
+              onMouseEnter={() => triggerSingleGlyphFlicker(wordRefs.current[2])}
+            >
+              <span className="ap-s2-accent">
+                <span data-glyph="D">D</span>
+                <span className="ap-s2-serif" data-glyph="R">
+                  R
+                </span>
+                <span data-glyph="I">I</span>
+                <span data-glyph="V">V</span>
+                <span data-glyph="E">E</span>
+                <span data-glyph="N">N</span>
+              </span>
+              <span className="ap-s2-gap">
+                <span data-glyph="B">B</span>
+                <span data-glyph="Y">Y</span>”
+              </span>
+            </p>
+
+            <div
+              ref={(el) => {
+                mediaBoxRefs.current[2] = el;
+              }}
+              className="ap-s2-photo ap-s2-photo--3"
+            >
+              <video
+                src="/assets/about/about-aseptic.mp4"
+                poster="/assets/services/cleanroom.jpg"
+                className="ap-s2-photo-img"
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="auto"
+                aria-label="Sterile isolator aseptic filling line video"
+              />
+            </div>
+
+            <svg
+              className="ap-s2-asterisk"
+              viewBox="-64 -64 128 128"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <g ref={asteriskRef}>
+                <ellipse cx="0" cy="-31" rx="13" ry="27" />
+                <ellipse cx="0" cy="-31" rx="13" ry="27" transform="rotate(60)" />
+                <ellipse cx="0" cy="-31" rx="13" ry="27" transform="rotate(120)" />
+                <ellipse cx="0" cy="-31" rx="13" ry="27" transform="rotate(180)" />
+                <ellipse cx="0" cy="-31" rx="13" ry="27" transform="rotate(240)" />
+                <ellipse cx="0" cy="-31" rx="13" ry="27" transform="rotate(300)" />
+                <circle cx="0" cy="0" r="9.5" />
+              </g>
+            </svg>
+          </div>
+
+          {/* ROW 4: [Photo 04 fast cycling reel]   EXCELLENCE */}
+          <div
+            ref={(el) => {
+              rowRefs.current[3] = el;
+            }}
+            className="ap-s2-row ap-s2-row--4"
+          >
+            <div
+              ref={(el) => {
+                mediaBoxRefs.current[3] = el;
+              }}
+              className="ap-s2-photo ap-s2-photo--4"
+            >
+              {ROW4_REEL.map((src, idx) => (
+                <img
+                  key={src}
+                  src={src}
+                  alt={idx === 0 ? "Aseptic process simulation engineers in cleanroom suits" : ""}
+                  className={`ap-s2-photo-img ap-s2-photo-reel ${row4ReelIdx === idx ? "is-active" : ""}`}
+                  draggable={false}
+                />
+              ))}
+            </div>
+
+            <p
+              ref={(el) => {
+                wordRefs.current[3] = el;
+              }}
+              className="ap-s2-line ap-s2-line--4"
+              onMouseEnter={() => triggerSingleGlyphFlicker(wordRefs.current[3])}
+            >
+              <span data-glyph="E">E</span>
+              <span className="ap-s2-serif" data-glyph="X">
+                X
+              </span>
+              <span className="ap-s2-accent">
+                <span data-glyph="C">C</span>
+                <span data-glyph="E">E</span>
+              </span>
+              <span data-glyph="L">L</span>
+              <span data-glyph="L">L</span>
+              <span className="ap-s2-accent" data-glyph="E">
+                E
+              </span>
+              <span className="ap-s2-serif" data-glyph="N">
+                N
+              </span>
+              <span data-glyph="C">C</span>
+              <span data-glyph="E">E</span>
+            </p>
+          </div>
+        </div>
       </section>
 
       {/* Shared top-right AP mark (returns home via curved HOME transition) */}
