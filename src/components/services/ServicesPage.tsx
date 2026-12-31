@@ -21,12 +21,13 @@ function wrapSigned(offset: number, length: number): number {
 }
 
 /**
- * Infinite 3D cylindrical Services index (matches auge-xp.com 8:57 AM reference):
- * - Alternating full-bleed Azure Mist <-> Dusk Blue curved SVG wave bands
- * - Dual synced ink planes clipped cleanly along the exact live wave arc
- * - Left-edge curved thumbnail filmstrip
- * - Centered floating vertical filmstrip image drum with velocity tilt
- * - Right-side 3D perspective cylindrical title wheel + left monospace indices (001..007)
+ * Infinite 3D cylindrical Services scroll index (exact auge-xp.com 9:06 AM scroll physics):
+ * - Clean open left side with mirrored parenthesized index arc (001)..(007)
+ * - Centered floating vertical filmstrip image whose top & bottom edges bow cleanly
+ *   rainbow (∩) when scrolling down, bowl (∪) when scrolling up, flat at rest
+ * - Scroll-linked curved Dusk Blue <-> Azure Mist background band flattening at rest
+ * - Right-side orbital titles curving inward above & below the image frame
+ * - Silky inertia with gentle magnetic detent snap onto each integer service
  */
 export function ServicesPage({
   initialIndex = 0,
@@ -38,12 +39,11 @@ export function ServicesPage({
   const rootRef = useRef<HTMLDivElement>(null);
   const darkBandPathRef = useRef<SVGPathElement>(null);
   const darkClipPathRef = useRef<SVGPathElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
+  const stageClipPathRef = useRef<SVGPathElement>(null);
 
-  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const slideRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const lightTitleRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const darkTitleRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const lightTitleRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const darkTitleRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lightIdxRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const darkIdxRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const hitRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -59,14 +59,15 @@ export function ServicesPage({
     const current = targetPosRef.current;
     const baseWrapped = ((current % TOTAL) + TOTAL) % TOTAL;
     const delta = wrapSigned(targetServiceIdx - baseWrapped, TOTAL);
-    targetPosRef.current = current + delta;
+    targetPosRef.current = Math.round(current + delta);
   }, []);
 
   useEffect(() => {
     const root = rootRef.current;
     const darkBand = darkBandPathRef.current;
     const darkClip = darkClipPathRef.current;
-    if (!root || !darkBand || !darkClip) return;
+    const stageClip = stageClipPathRef.current;
+    if (!root || !darkBand || !darkClip || !stageClip) return;
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -75,6 +76,8 @@ export function ServicesPage({
     let dragging = false;
     let dragStartY = 0;
     let dragStartTarget = 0;
+    let snapTimer: number | null = null;
+    let bowCurrent = 0;
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -83,10 +86,21 @@ export function ServicesPage({
       darkClip.setAttribute("d", d);
     };
 
+    const scheduleSnap = (delayMs = 170) => {
+      if (snapTimer !== null) window.clearTimeout(snapTimer);
+      snapTimer = window.setTimeout(() => {
+        if (!dragging) {
+          targetPosRef.current = Math.round(targetPosRef.current);
+        }
+        snapTimer = null;
+      }, delayMs);
+    };
+
     const onWheel = (event: WheelEvent) => {
       if (menuOpenRef.current) return;
       event.preventDefault();
-      targetPosRef.current += event.deltaY * 0.0042;
+      targetPosRef.current += event.deltaY * 0.0046;
+      scheduleSnap(170);
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -96,6 +110,10 @@ export function ServicesPage({
       ) {
         return;
       }
+      if (snapTimer !== null) {
+        window.clearTimeout(snapTimer);
+        snapTimer = null;
+      }
       dragging = true;
       dragStartY = event.clientY;
       dragStartTarget = targetPosRef.current;
@@ -104,11 +122,13 @@ export function ServicesPage({
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging) return;
       targetPosRef.current =
-        dragStartTarget - (event.clientY - dragStartY) * 0.0052;
+        dragStartTarget - (event.clientY - dragStartY) * 0.0056;
     };
 
     const onPointerUp = () => {
+      if (!dragging) return;
       dragging = false;
+      scheduleSnap(60);
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -132,7 +152,7 @@ export function ServicesPage({
       lastTime = now;
 
       const diff = targetPosRef.current - currentPosRef.current;
-      const lerp = reducedMotion ? 1 : 1 - Math.exp(-8.5 * dt);
+      const lerp = reducedMotion ? 1 : 1 - Math.exp(-6.8 * dt);
       currentPosRef.current += diff * lerp;
 
       const pos = currentPosRef.current;
@@ -142,38 +162,37 @@ export function ServicesPage({
         setActiveIndex(nearest);
       }
 
-      // Compute alternating curved Dusk Blue background band (even = Azure Mist, odd = Dusk Blue)
-      // Each service spans 1.0 unit of height, mapped across the full viewport height (y: 0 -> 1)
-      const frac = ((pos % 2) + 2) % 2; // 0 -> 2 cycle (0 = light, 1 = dark)
-      const vel = Math.max(-1, Math.min(1, diff * 1.4));
-      const bow = reducedMotion ? 0 : 0.065 + Math.abs(vel) * 0.04;
+      // Smooth velocity-driven bow (0 = flat at rest, >0 = ∩ rainbow down, <0 = ∪ bowl up)
+      const targetBow = reducedMotion
+        ? 0
+        : Math.max(-0.075, Math.min(0.075, diff * 0.095));
+      bowCurrent += (targetBow - bowCurrent) * (1 - Math.exp(-10 * dt));
 
-      // Build curved dark band region inside [0..1] normalized SVG coordinates
-      let topY = 0;
-      let botY = 0;
-      if (frac < 1) {
-        // Dark band sits BELOW the light band, rising upward as frac -> 1
-        topY = 1 - frac;
-        botY = 1.25;
-      } else {
-        // Dark band sits AT TOP/CENTER, peeling upward as frac -> 2
-        topY = -0.25;
-        botY = 2 - frac;
-      }
+      // 1. Live curved SVG barrel clip kept strictly inside [0..1] (Safari-proof!)
+      // bow > 0 (scrolling down) => ∩ rainbow arch; bow < 0 (scrolling up) => ∪ bowl
+      const b = Math.min(0.085, Math.abs(bowCurrent));
+      const dStage =
+        bowCurrent >= 0
+          ? `M0 ${(b * 1.15).toFixed(4)} Q0.5 ${(-b * 1.15).toFixed(4)} 1 ${(b * 1.15).toFixed(4)} L1 1 Q0.5 ${(1 - b * 2.3).toFixed(4)} 0 1 Z`
+          : `M0 0 Q0.5 ${(b * 2.3).toFixed(4)} 1 0 L1 ${(1 - b * 1.15).toFixed(4)} Q0.5 ${(1 + b * 1.15).toFixed(4)} 0 ${(1 - b * 1.15).toFixed(4)} Z`;
+      stageClip.setAttribute("d", dStage);
 
-      const dPath = `M0 ${topY.toFixed(4)} Q0.5 ${(topY - bow).toFixed(4)} 1 ${topY.toFixed(4)} L1 ${botY.toFixed(4)} Q0.5 ${(botY + bow).toFixed(4)} 0 ${botY.toFixed(4)} Z`;
+      // 2. Scroll-linked Dusk Blue background band (matches 9:06 AM: solid flat split at rest,
+      // bows cleanly in exact sync with the image while scrolling!)
+      // Half-cycle: services 0..3 live on Azure Mist, services 4..6 (wrapping) sit on Dusk Blue
+      // so the wave edge glides smoothly up & down directly behind the text wheel.
+      const bandCenter = wrapSigned(5 - pos, TOTAL); // 0 = Dusk Blue centered full-screen
+      const halfSpan = 1.65;
+      const stepPerItem = 0.24; // visual vertical spacing in viewport-height units
+      const topY = 0.5 + (bandCenter - halfSpan) * stepPerItem;
+      const botY = 0.5 + (bandCenter + halfSpan) * stepPerItem;
+      const bgBow = bowCurrent * 0.95;
+
+      const dPath = `M0 ${topY.toFixed(4)} Q0.5 ${(topY - bgBow).toFixed(4)} 1 ${topY.toFixed(4)} L1 ${botY.toFixed(4)} Q0.5 ${(botY - bgBow).toFixed(4)} 0 ${botY.toFixed(4)} Z`;
       setWavePath(dPath);
 
-      // Update top-right logo & bottom bar contrast based on wave coverage
       root.classList.toggle("is-top-dark", topY <= 0.08 && botY >= 0.08);
       root.classList.toggle("is-bottom-dark", topY <= 0.94 && botY >= 0.94);
-
-      // Subtle scroll-velocity perspective bow on the centered floating image frame
-      if (stageRef.current && !reducedMotion) {
-        const rx = Math.max(-12, Math.min(12, diff * 11));
-        const sc = 1 - Math.min(0.045, Math.abs(diff) * 0.03);
-        stageRef.current.style.transform = `perspective(960px) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
-      }
 
       const vpH = window.innerHeight;
       const mobile = window.innerWidth <= 820;
@@ -182,10 +201,10 @@ export function ServicesPage({
         const off = wrapSigned(i - pos, TOTAL); // -3.5 .. +3.5
         const abs = Math.abs(off);
 
-        // 1. Center vertical filmstrip image slide
+        // Center vertical filmstrip image slide
         const slide = slideRefs.current[i];
         if (slide) {
-          if (abs > 1.6) {
+          if (abs > 1.5) {
             slide.style.opacity = "0";
             slide.style.transform = `translate3d(0, ${off > 0 ? 120 : -120}%, 0)`;
           } else {
@@ -194,25 +213,15 @@ export function ServicesPage({
           }
         }
 
-        // 2. Left-edge curved thumbnail filmstrip
-        const thumb = thumbRefs.current[i];
-        if (thumb && !mobile) {
-          const ty = off * Math.min(118, vpH * 0.145);
-          const tx = abs * abs * 7.5;
-          const rot = off * -5.2;
-          const sc = Math.max(0.68, 1.06 - abs * 0.1);
-          thumb.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
-          thumb.style.opacity = String(Math.max(0.28, 1 - abs * 0.18));
-        }
-
-        // 3. Right-side 3D cylindrical title wheel (curves cleanly leftward away from center!)
+        // Right-side orbital titles: active pushed right beside image edge;
+        // neighbors curve sharply inward above/below the image (matches 00:00.000!)
         const ty = mobile
           ? off * 46
-          : off * Math.min(104, vpH * 0.128);
-        const arcX = mobile ? 0 : abs * abs * -18;
-        const scale = Math.max(0.46, 1.08 - abs * 0.2);
-        const scaleY = Math.max(0.55, 1 - abs * 0.13);
-        const opacity = Math.max(0, 1 - Math.max(0, abs - 1.2) * 0.36);
+          : off * Math.min(98, vpH * 0.122);
+        const arcX = mobile ? 0 : Math.pow(abs, 1.45) * -42;
+        const scale = Math.max(0.56, 1.0 - abs * 0.13);
+        const scaleY = Math.max(0.68, 1 - abs * 0.09);
+        const opacity = Math.max(0, 1 - Math.max(0, abs - 2.3) * 0.45);
 
         const titleTransform = mobile
           ? `translate3d(-50%, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}, ${scaleY.toFixed(3)})`
@@ -234,10 +243,10 @@ export function ServicesPage({
           hitT.style.pointerEvents = abs < 3.1 ? "auto" : "none";
         }
 
-        // 4. Mirror left-side monospace index wheel (001 .. 007)
-        const idxArcX = abs * abs * 18;
-        const idxTransform = `translate3d(${idxArcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${Math.max(0.68, 1 - abs * 0.1).toFixed(3)})`;
-        const idxOpacity = Math.max(0, 0.85 - Math.max(0, abs - 1.2) * 0.28);
+        // Mirror left-side parenthesized index arc: (001) .. (007)
+        const idxArcX = Math.pow(abs, 1.45) * 42;
+        const idxTransform = `translate3d(${idxArcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${Math.max(0.76, 1 - abs * 0.08).toFixed(3)})`;
+        const idxOpacity = Math.max(0, 0.88 - Math.max(0, abs - 2.2) * 0.4);
 
         const lightI = lightIdxRefs.current[i];
         const darkI = darkIdxRefs.current[i];
@@ -258,6 +267,7 @@ export function ServicesPage({
 
     return () => {
       cancelAnimationFrame(rafId);
+      if (snapTimer !== null) window.clearTimeout(snapTimer);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
@@ -270,7 +280,7 @@ export function ServicesPage({
   const currentService = SHOWCASE_SERVICES[activeIndex] ?? SHOWCASE_SERVICES[0];
 
   const renderWheelText = (
-    titleArr: React.MutableRefObject<(HTMLSpanElement | null)[]>,
+    titleArr: React.MutableRefObject<(HTMLDivElement | null)[]>,
     idxArr: React.MutableRefObject<(HTMLSpanElement | null)[]>,
   ) =>
     SHOWCASE_SERVICES.map((item, idx) => (
@@ -281,16 +291,17 @@ export function ServicesPage({
           }}
           className="ap-srv-index"
         >
-          {`00${idx + 1}`}
+          {`(00${idx + 1})`}
         </span>
-        <span
+        <div
           ref={(el) => {
             titleArr.current[idx] = el;
           }}
-          className="ap-srv-title-btn"
+          className={`ap-srv-title-item ${activeIndex === idx ? "is-active" : ""}`}
         >
-          {item.title}
-        </span>
+          <span className="ap-srv-title-text">{item.title}</span>
+          <span className="ap-srv-title-cat">{item.category}</span>
+        </div>
       </div>
     ));
 
@@ -300,7 +311,19 @@ export function ServicesPage({
       className="ap-srv"
       aria-label="Ayush Pharma & Engineering — Services Index"
     >
-      {/* Dynamic curved alternating Dusk Blue background wave */}
+      {/* Hidden SVG clip path for curved rainbow/bowl warp on the centered image frame */}
+      <svg className="ap-srv-stage-svg" aria-hidden="true">
+        <defs>
+          <clipPath id="apSrvStageCurve" clipPathUnits="objectBoundingBox">
+            <path
+              ref={stageClipPathRef}
+              d="M0 0 Q0.5 0 1 0 L1 1 Q0.5 1 0 1 Z"
+            />
+          </clipPath>
+        </defs>
+      </svg>
+
+      {/* Scroll-linked curved Dusk Blue background band */}
       <svg
         className="ap-srv-bg-svg"
         viewBox="0 0 1 1"
@@ -318,6 +341,28 @@ export function ServicesPage({
           d="M0 1 Q0.5 1 1 1 L1 1 L0 1 Z"
         />
       </svg>
+
+      {/* Centered floating vertical filmstrip image drum */}
+      <div className="ap-srv-stage-wrap">
+        <div
+          className="ap-srv-stage"
+          role="region"
+          aria-label={`Active service: ${currentService.title}`}
+        >
+          {SHOWCASE_SERVICES.map((item, idx) => (
+            <img
+              key={item.id}
+              ref={(el) => {
+                slideRefs.current[idx] = el;
+              }}
+              className="ap-srv-slide"
+              src={item.image}
+              alt={item.alt}
+              draggable={false}
+            />
+          ))}
+        </div>
+      </div>
 
       {/* Dual synced ink planes cleanly switched along the live curved arc */}
       <div className="ap-srv-plane ap-srv-plane--light" aria-hidden="true">
@@ -356,48 +401,6 @@ export function ServicesPage({
         <span className="ap-srv-corner-mask" aria-hidden="true" />
       </button>
 
-      {/* Left-edge curved thumbnail filmstrip */}
-      <div className="ap-srv-thumbs" aria-hidden="true">
-        {SHOWCASE_SERVICES.map((item, idx) => (
-          <button
-            key={item.id}
-            ref={(el) => {
-              thumbRefs.current[idx] = el;
-            }}
-            type="button"
-            className="ap-srv-thumb"
-            onClick={() => scrollToService(idx)}
-            tabIndex={-1}
-          >
-            <img src={item.image} alt="" draggable={false} />
-          </button>
-        ))}
-      </div>
-
-      {/* Centered floating vertical filmstrip image drum */}
-      <div className="ap-srv-stage-wrap">
-        <div
-          ref={stageRef}
-          className="ap-srv-stage"
-          role="region"
-          aria-label={`Active service: ${currentService.title}`}
-        >
-          {SHOWCASE_SERVICES.map((item, idx) => (
-            <img
-              key={item.id}
-              ref={(el) => {
-                slideRefs.current[idx] = el;
-              }}
-              className="ap-srv-slide"
-              src={item.image}
-              alt={item.alt}
-              draggable={false}
-            />
-          ))}
-          <span className="ap-srv-stage-meta">{currentService.category}</span>
-        </div>
-      </div>
-
       {/* Reused Morphing Menu & Custom Cursor */}
       <MorphMenu
         isOpen={menuOpen}
@@ -409,7 +412,7 @@ export function ServicesPage({
 
       <CustomCursor
         badgeText="Enquire"
-        cardSelector=".ap-srv-stage"
+        cardSelector=".ap-srv-stage-wrap"
         darkSurfaceSelector=".ap-morph-menu"
         suspended={menuOpen}
       />
