@@ -9,34 +9,28 @@
   right: clamp(20px, 2.4vw, 32px);
   bottom: 62px;
   z-index: 80;
-  width: 68px;
-  height: 46px;
-  border-radius: 3px;
-  background: var(--dusk-blue);
-  overflow: hidden;
-  box-shadow: none;
-  /* Snappy close speed matching reference */
-  transition:
-    width 0.28s cubic-bezier(0.76, 0, 0.24, 1),
-    height 0.28s cubic-bezier(0.76, 0, 0.24, 1),
-    border-radius 0.24s ease,
-    background-color 0.2s ease;
-  will-change: width, height;
+  width: 264px;
+  height: 212px;
+  pointer-events: none;
 }
 
 .ap-morph-menu.is-open {
-  width: 264px;
-  height: 212px;
-  border-radius: 6px;
-  /* Crisp open speed matching reference */
-  transition:
-    width 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
-    height 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
-    border-radius 0.24s ease 0.06s,
-    background-color 0.2s ease;
+  pointer-events: auto;
 }
 
-/* Fixed full-size right-aligned nav so the morphing box edge reveals/clips letters crisply */
+/* GPU-composited Dusk Blue surface animated smoothly via GSAP clip-path (zero reflow!) */
+.ap-morph-panel {
+  position: absolute;
+  inset: 0;
+  background: var(--dusk-blue);
+  overflow: hidden;
+  box-shadow: none;
+  clip-path: inset(166px 0px 0px 196px round 3px);
+  -webkit-clip-path: inset(166px 0px 0px 196px round 3px);
+  will-change: clip-path;
+}
+
+/* Fixed full-size right-aligned nav so the blooming clip edge reveals/clips letters crisply */
 .ap-morph-nav {
   position: absolute;
   right: 0;
@@ -55,25 +49,15 @@
   pointer-events: auto;
 }
 
-/* Unified group stays bright & crisp as the box expands; hides cleanly when shrunk to 68x46 */
+/* Unified group animated cleanly by GSAP (slides in/out together as one block) */
 .ap-morph-group {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 6px;
   opacity: 0;
-  transform: translateX(14px);
-  transition:
-    opacity 0.12s ease 0.12s,
-    transform 0.24s cubic-bezier(0.76, 0, 0.24, 1);
-}
-
-.ap-morph-menu.is-open .ap-morph-group {
-  opacity: 1;
-  transform: translateX(0);
-  transition:
-    opacity 0.08s ease 0.06s,
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
+  visibility: hidden;
+  will-change: transform, opacity;
 }
 
 .ap-morph-link {
@@ -126,7 +110,7 @@
     -webkit-clip-path 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Trigger sits over the closed 68x46 corner; pointer-events disabled while open */
+/* Trigger sits over the closed 68x46 corner; keeps hit target tight when closed */
 .ap-morph-trigger {
   position: absolute;
   right: 0;
@@ -139,6 +123,7 @@
   display: grid;
   place-items: center;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .ap-morph-menu.is-open .ap-morph-trigger {
@@ -158,44 +143,15 @@
   right: 0;
   height: 2px;
   background: var(--azure-mist);
-  transform: scaleX(1);
-  opacity: 1;
+  will-change: transform, opacity;
 }
 
-/* Staggered left -> right redraw on close (matching 00:08.000 -> 00:08.500!) */
 .ap-morph-bar--top {
   top: 0;
-  transform-origin: left center;
-  transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
-    opacity 0.1s ease 0.2s;
 }
 
 .ap-morph-bar--bottom {
   top: 9px;
-  transform-origin: left center;
-  transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.29s,
-    opacity 0.1s ease 0.27s;
-}
-
-/* Instant wipe out right before box expands */
-.ap-morph-menu.is-open .ap-morph-bar--top {
-  transform-origin: right center;
-  transform: scaleX(0);
-  opacity: 0;
-  transition:
-    transform 0.12s ease 0s,
-    opacity 0.1s ease 0s;
-}
-
-.ap-morph-menu.is-open .ap-morph-bar--bottom {
-  transform-origin: right center;
-  transform: scaleX(0);
-  opacity: 0;
-  transition:
-    transform 0.12s ease 0.03s,
-    opacity 0.1s ease 0.03s;
 }
 
 @media (prefers-reduced-motion: reduce) {
