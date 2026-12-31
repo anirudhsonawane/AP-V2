@@ -93,9 +93,9 @@ export function PageTransition({
     counter.textContent = "000";
     renderWord(0, Math.min(2, Math.max(0, Math.floor(label.length / 2) - 1)));
 
-    // Phase 1 (0 -> 460ms): Concave curved wave sweeps UP to cover the viewport
+    // Phase 1 (0 -> 540ms): Concave curved wave sweeps UP to cover the viewport
     const startIn = performance.now();
-    const durIn = 460;
+    const durIn = 540;
 
     const sweepIn = (now: number) => {
       if (disposed) return;
@@ -115,9 +115,9 @@ export function PageTransition({
         onMidpointRef.current();
         root.classList.add("is-text-in");
 
-        // Phase 2 (460 -> 1320ms): Scramble word with shifting italic serif accent + 000->100 counter
+        // Phase 2 (540 -> 1620ms): Scramble word with shifting italic serif accent + 000->100 counter
         const holdStart = performance.now();
-        const holdDur = 860;
+        const holdDur = 1080;
         let lastSwap = 0;
         const italicSlot = Math.max(0, Math.floor(label.length * 0.52));
 
@@ -136,19 +136,19 @@ export function PageTransition({
           if (p < 1) {
             rafId = requestAnimationFrame(tickHold);
           } else {
-            // Brief crisp hold then tuck text out & peel curved wave upward
+            // Confident resting beat on 100, then tuck text out & peel curved wave upward
             timers.push(
               window.setTimeout(() => {
                 if (disposed) return;
                 root.classList.add("is-text-out");
-              }, 110),
+              }, 340),
             );
             timers.push(
               window.setTimeout(() => {
                 if (disposed) return;
                 onPeelStartRef.current?.();
                 const peelStart = performance.now();
-                const peelDur = 480;
+                const peelDur = 560;
 
                 const peelOut = (pNow: number) => {
                   if (disposed) return;
@@ -168,7 +168,7 @@ export function PageTransition({
                   }
                 };
                 rafId = requestAnimationFrame(peelOut);
-              }, 260),
+              }, 560),
             );
           }
         };
