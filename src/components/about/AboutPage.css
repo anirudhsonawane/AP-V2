@@ -1,0 +1,221 @@
+/* =========================================
+   AP-V2 — ABOUT PAGE HERO
+   Exact auge-xp.com/about recording match
+   Palette: Dusk Blue (#26538D) × Azure Mist (#F0FFFF)
+========================================= */
+
+.ap-about {
+  --about-bg: #0c1e36;
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 560px;
+  overflow: hidden;
+  background: var(--about-bg);
+  color: var(--azure-mist);
+  user-select: none;
+}
+
+/* Keep MorphMenu seamlessly merged with the deep About canvas (bars float cleanly at rest) */
+.ap-about .ap-morph-panel {
+  background: var(--about-bg);
+}
+
+.ap-about .ap-morph-overlay {
+  color: var(--about-bg);
+}
+
+/* === FULL-VIEWPORT CENTERED KINETIC STAGE === */
+.ap-about-stage {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0 clamp(16px, 3vw, 48px);
+}
+
+.ap-about-word {
+  margin: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 0.84;
+  transform: translateY(-2.5vh);
+}
+
+/* Locked cap-height across YOU / ARE / IN / AYUSH (mirrors AUGE 504px / 1440px proportion) */
+.ap-about-word-text {
+  display: block;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: clamp(4.6rem, 25.5vw, 24.5rem);
+  font-weight: 700;
+  line-height: 0.84;
+  letter-spacing: -0.036em;
+  text-transform: uppercase;
+  color: var(--azure-mist);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.ap-about-word-text.is-final {
+  letter-spacing: -0.038em;
+}
+
+/* === BOTTOM-CENTER SCRAMBLING MICRO-LABEL ("HELLO") === */
+.ap-about-cue {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(58px, 11.5vh, 108px);
+  z-index: 12;
+  transform: translateX(-50%);
+  min-height: 14px;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.055em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--azure-mist);
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* === SUBTLE BOTTOM-RIGHT PREVIEW PEEK (matches 00:05.9 -> 00:08.4 strip) === */
+.ap-about-peek {
+  position: fixed;
+  right: clamp(72px, 10vw, 146px);
+  bottom: 0;
+  z-index: 4;
+  width: clamp(138px, 15vw, 216px);
+  height: clamp(42px, 6vh, 54px);
+  overflow: hidden;
+  background: #163358;
+  transform: translate3d(0, 102%, 0);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ap-about-peek.is-visible {
+  transform: translate3d(0, 0%, 0);
+}
+
+.ap-about-peek-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  opacity: 0;
+  transform: translate3d(0, 10%, 0) scale(1.06);
+  pointer-events: none;
+}
+
+.ap-about-peek-img.is-active {
+  opacity: 1;
+  transform: translate3d(0, 0%, 0) scale(1.02);
+  transition:
+    opacity 0.14s linear,
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Soft top-to-bottom tint keeps Azure Mist footer links razor-crisp over the peek */
+.ap-about-peek-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(12, 30, 54, 0.56) 0%,
+    rgba(12, 30, 54, 0.2) 100%
+  );
+  pointer-events: none;
+}
+
+/* === MINIMAL BOTTOM BAR (matches HomeShowcase & ServicesPage) === */
+.ap-about-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px clamp(20px, 2.4vw, 32px);
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--azure-mist);
+  opacity: 0.92;
+}
+
+.ap-about-bar a {
+  display: inline-block;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s ease;
+}
+
+.ap-about-bar a:hover {
+  opacity: 0.72;
+  transform: scale(1.12);
+}
+
+.ap-about-bar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Accessibility helper (already defined in HomeShowcase.css, duplicated safely for standalone isolation) */
+.ap-about .ap-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 780px) {
+  .ap-about-word {
+    transform: translateY(-4vh);
+  }
+
+  .ap-about-word-text {
+    font-size: clamp(3.6rem, 23vw, 8.2rem);
+  }
+
+  .ap-about-cue {
+    bottom: clamp(78px, 14vh, 118px);
+  }
+
+  .ap-about-peek {
+    display: none;
+  }
+
+  .ap-hide-mobile {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-about-peek,
+  .ap-about-peek-img,
+  .ap-about-bar a {
+    transition: none;
+  }
+}

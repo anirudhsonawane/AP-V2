@@ -3,21 +3,35 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Preloader } from "./components/preloader/Preloader";
 import { HomeShowcase } from "./components/home/HomeShowcase";
 import { ServicesPage } from "./components/services/ServicesPage";
+import { AboutPage } from "./components/about/AboutPage";
 import { PageTransition } from "./components/transition/PageTransition";
 
-type RouteView = "home" | "services";
+type RouteView = "home" | "services" | "about";
 
 function readInitialRoute(): RouteView {
   if (typeof window === "undefined") return "home";
-  return window.location.pathname.startsWith("/services")
-    ? "services"
-    : "home";
+  const path = window.location.pathname;
+  if (path.startsWith("/services")) return "services";
+  if (path.startsWith("/about")) return "about";
+  return "home";
+}
+
+function routeToPath(route: RouteView): string {
+  if (route === "services") return "/services";
+  if (route === "about") return "/about";
+  return "/";
+}
+
+function routeToLabel(route: RouteView): string {
+  if (route === "services") return "SERVICES";
+  if (route === "about") return "ABOUT";
+  return "HOME";
 }
 
 export default function App() {
   const initialRoute = readInitialRoute();
   const [playKey, setPlayKey] = useState(0);
-  // Play the curved Dusk Blue preloader on refresh for both Home and Services
+  // Play the curved Dusk Blue preloader on initial load / refresh
   const [showPreloader, setShowPreloader] = useState(true);
   const [revealed, setRevealed] = useState(false);
   const [route, setRoute] = useState<RouteView>(initialRoute);
@@ -44,9 +58,9 @@ export default function App() {
 
   const navigateWithWave = useCallback(
     (target: RouteView, serviceIdx = 0) => {
-      if (target === route && target === "home") return;
+      if (target === route && target !== "services") return;
       pendingRef.current = { route: target, serviceIdx };
-      setTxLabel(target === "services" ? "SERVICES" : "HOME");
+      setTxLabel(routeToLabel(target));
       setTxKey((k) => k + 1);
     },
     [route],
@@ -60,10 +74,10 @@ export default function App() {
     setServiceStartIdx(pending.serviceIdx);
     setShowPreloader(false);
     setRoute(pending.route);
-    // Wait until the curved wave starts peeling up before firing the landing spin-in
+    // Wait until the curved wave starts peeling up before firing the landing sequence
     setRevealed(false);
 
-    const nextPath = pending.route === "services" ? "/services" : "/";
+    const nextPath = routeToPath(pending.route);
     if (window.location.pathname !== nextPath) {
       window.history.pushState(null, "", nextPath);
     }
@@ -92,12 +106,20 @@ export default function App() {
           revealed={revealed}
           onReplayIntro={handleReplay}
           onOpenServices={(idx = 0) => navigateWithWave("services", idx)}
+          onOpenAbout={() => navigateWithWave("about")}
         />
-      ) : (
+      ) : route === "services" ? (
         <ServicesPage
           initialIndex={serviceStartIdx}
           revealed={revealed}
           onGoHome={() => navigateWithWave("home")}
+          onOpenAbout={() => navigateWithWave("about")}
+        />
+      ) : (
+        <AboutPage
+          revealed={revealed}
+          onGoHome={() => navigateWithWave("home")}
+          onOpenServices={(idx = 0) => navigateWithWave("services", idx)}
         />
       )}
 

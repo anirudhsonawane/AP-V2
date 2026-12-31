@@ -5,7 +5,7 @@ import "./PageTransition.css";
 interface PageTransitionProps {
   /** Incremented each time a transition should play. */
   triggerKey: number;
-  /** Label shown dead-center during the wave wipe (e.g. "SERVICES", "AYUSH"). */
+  /** Label shown dead-center during the wave wipe (e.g. "SERVICES", "ABOUT", "HOME"). */
   label: string;
   /** Fired right when the curved wave covers 100% of the screen so the page underneath can swap invisibly. */
   onMidpoint: () => void;
@@ -22,9 +22,10 @@ function easeInOutCubic(t: number): number {
 }
 
 /**
- * Curved concave SVG wave page transition (matches auge-xp.com 00:03.5 -> 00:06.0).
- * Displays a crisp Dusk Blue wave with a centered uppercase word where letters
- * briefly scramble & one character flashes in italic serif, plus a 000->100 counter.
+ * Curved concave SVG wave page transition (matches auge-xp.com 00:02.6 -> 00:05.6).
+ * - Sweep IN: concave arch rising upward to cover viewport.
+ * - Hold: centered uppercase word with organic scramble + italic serif accent + 000->100 counter.
+ * - Peel OUT: bottom edge sweeps upward with gentle downward belly curve exposing the next page underneath.
  */
 export function PageTransition({
   triggerKey,
@@ -155,8 +156,9 @@ export function PageTransition({
                   const pt = Math.min(1, (pNow - peelStart) / peelDur);
                   const pe = easeInOutCubic(pt);
                   const pEdge = 1 - pe;
-                  const pBow = Math.sin(pt * Math.PI) * 0.14;
-                  const pCtrl = Math.max(-0.18, pEdge - pBow);
+                  // Gentle downward belly curve (edges lift slightly ahead of center, matching 00:05.2 -> 00:05.6)
+                  const pBow = Math.sin(pt * Math.PI) * 0.1;
+                  const pCtrl = Math.min(1.16, pEdge + pBow);
                   setWaveD(
                     `M0 0 L1 0 L1 ${pEdge.toFixed(4)} Q0.5 ${pCtrl.toFixed(4)} 0 ${pEdge.toFixed(4)} Z`,
                   );

@@ -14,12 +14,14 @@ interface ServicesPageProps {
   revealed?: boolean;
   /** Navigate back to home (or trigger transition). */
   onGoHome: () => void;
+  /** Navigate to about page via curved wave transition. */
+  onOpenAbout: () => void;
 }
 
 const TOTAL = SHOWCASE_SERVICES.length;
 const LANDING_OFFSET = -3.1;
 const LANDING_DURATION_MS = 2150;
-const IDLE_DELAY_MS = 5000;
+const IDLE_DELAY_MS = 3400;
 const AUTO_STEP_DURATION_MS = 1180;
 
 function easeInOutCubic(t: number): number {
@@ -61,6 +63,7 @@ export function ServicesPage({
   initialIndex = 0,
   revealed = true,
   onGoHome,
+  onOpenAbout,
 }: ServicesPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
@@ -804,7 +807,7 @@ export function ServicesPage({
         isOpen={menuOpen}
         onOpenChange={setMenuOpen}
         onNavigate={(target) => {
-          if (target === "about") onGoHome();
+          if (target === "about") onOpenAbout();
         }}
       />
 

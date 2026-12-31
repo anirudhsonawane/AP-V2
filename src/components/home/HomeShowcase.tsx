@@ -12,6 +12,7 @@ interface HomeShowcaseProps {
   revealed: boolean;
   onReplayIntro: () => void;
   onOpenServices: (serviceIdx?: number) => void;
+  onOpenAbout: () => void;
 }
 
 const EYEBROW_TEXT = "AYUSH PHARMA & ENGINEERING©";
@@ -21,6 +22,7 @@ export function HomeShowcase({
   revealed,
   onReplayIntro,
   onOpenServices,
+  onOpenAbout,
 }: HomeShowcaseProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
@@ -52,7 +54,7 @@ export function HomeShowcase({
   // Double the 7 services for seamless infinite horizontal looping
   const loopItems = [...SHOWCASE_SERVICES, ...SHOWCASE_SERVICES];
 
-  // Infinite continuous auto-scrolling staircase carousel + position-based bottom auto-crop
+  // Infinite continuous auto-scrolling staircase carousel + position-based auto-crop + skew
   useEffect(() => {
     const viewport = carouselRef.current;
     const track = trackRef.current;
@@ -465,6 +467,7 @@ export function HomeShowcase({
         onOpenChange={setMenuOpen}
         onNavigate={(target) => {
           if (target === "services") onOpenServices(0);
+          if (target === "about") onOpenAbout();
         }}
       />
 
