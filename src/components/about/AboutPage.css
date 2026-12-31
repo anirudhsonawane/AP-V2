@@ -1,48 +1,34 @@
 /* =========================================
-   AP-V2 — ABOUT PAGE (HOME × TRANSITION PALETTE)
-   Home: --azure-mist (#f0ffff)
-   Transition: --dusk-blue (#26538d)
-   Exact auge-xp.com/about scroll choreography
+   AP-V2 — ABOUT PAGE: STEP 1 (HERO ONLY)
+   Home colour: --azure-mist (#f0ffff)
+   Transition colour: --dusk-blue (#26538d)
 ========================================= */
 
 .ap-about {
-  --about-bg: var(--azure-mist);
-  --about-ink: var(--dusk-blue);
-  --about-accent: #163358;
   position: relative;
-  width: 100%;
-  min-height: 100dvh;
-  background: var(--about-bg);
-  color: var(--about-ink);
-  overflow-x: clip;
-  user-select: none;
-}
-
-/* =========================================
-   SECTION 1 — KINETIC HERO
-   YOU → ARE → AT → AYUSH (stops at AYUSH)
-========================================= */
-
-.ap-about-hero {
-  position: relative;
-  z-index: 5;
   width: 100%;
   height: 100dvh;
   min-height: 560px;
+  overflow: hidden;
+  background: var(--azure-mist);
+  color: var(--dusk-blue);
+  user-select: none;
+}
+
+.ap-about-hero {
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
   padding: 0 clamp(16px, 3vw, 48px);
-  background: var(--azure-mist);
-  overflow: hidden;
 }
 
 .ap-about-word {
   margin: 0;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   text-align: center;
   line-height: 0.84;
   transform: translate3d(0, -3.5vh, 0);
@@ -66,6 +52,7 @@
   letter-spacing: -0.038em;
 }
 
+/* Bottom-center HELLO scramble cue */
 .ap-about-cue {
   position: absolute;
   left: 50%;
@@ -85,541 +72,7 @@
   cursor: default;
 }
 
-/* =========================================
-   SECTION 2 — EDITORIAL STATEMENT POSTER
-   Overlaps Hero by 54px: SINGLE Photo 01 peeks up!
-========================================= */
-
-.ap-about-s2 {
-  position: relative;
-  z-index: 8;
-  width: 100%;
-  margin-top: -54px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 0 clamp(20px, 6.4vw, 96px) clamp(56px, 8vh, 96px);
-  background: transparent;
-}
-
-.ap-s2-grid {
-  width: 100%;
-  max-width: 1320px;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(24px, 3.6vw, 48px);
-}
-
-.ap-s2-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: clamp(16px, 2.6vw, 40px);
-}
-
-.ap-s2-row--1 {
-  align-items: flex-end;
-}
-
-.ap-s2-line {
-  margin: 0;
-  display: inline-flex;
-  align-items: baseline;
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(2.8rem, 8.2vw, 7.6rem);
-  font-weight: 700;
-  line-height: 0.92;
-  letter-spacing: -0.028em;
-  text-transform: uppercase;
-  color: var(--dusk-blue);
-  white-space: nowrap;
-  cursor: default;
-  transform-origin: left center;
-  will-change: transform;
-}
-
-.ap-s2-line--1 {
-  font-size: clamp(2.9rem, 8.8vw, 8.2rem);
-}
-
-.ap-s2-line--4 {
-  font-size: clamp(2.85rem, 8.4vw, 7.8rem);
-}
-
-.ap-s2-paren {
-  font-weight: 400;
-}
-
-.ap-s2-serif {
-  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 400;
-  font-size: 1.1em;
-  line-height: 0.88;
-  letter-spacing: -0.01em;
-  padding: 0 0.03em 0 0.01em;
-}
-
-.ap-s2-accent {
-  color: var(--about-accent);
-}
-
-.ap-s2-gap {
-  margin-left: 0.16em;
-}
-
-.ap-s2-r1-media {
-  display: flex;
-  align-items: flex-end;
-  gap: clamp(8px, 1vw, 14px);
-  margin-right: clamp(28px, 4.5vw, 56px);
-  transform: translate3d(0, 62px, 0);
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.38s;
-}
-
-.ap-about.is-revealed .ap-s2-r1-media {
-  transform: translate3d(0, 0, 0);
-}
-
-.ap-s2-year {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(0.95rem, 1.52vw, 1.38rem);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  color: var(--dusk-blue);
-  padding-top: 8px;
-}
-
-.ap-s2-photo {
-  position: relative;
-  flex-shrink: 0;
-  overflow: hidden;
-  background: #163358;
-}
-
-.ap-s2-photo--1 {
-  width: clamp(138px, 15.1vw, 218px);
-  aspect-ratio: 218 / 190;
-}
-
-.ap-s2-photo--2 {
-  width: clamp(148px, 16.25vw, 234px);
-  aspect-ratio: 234 / 192;
-}
-
-.ap-s2-photo--3 {
-  width: clamp(200px, 23vw, 332px);
-  aspect-ratio: 332 / 196;
-}
-
-.ap-s2-photo--4 {
-  width: clamp(152px, 16.8vw, 242px);
-  aspect-ratio: 242 / 156;
-}
-
-.ap-s2-photo-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: center;
-  transform: scale(1.12);
-  will-change: transform;
-  pointer-events: none;
-}
-
-.ap-s2-photo-reel {
-  opacity: 0;
-}
-
-.ap-s2-photo-reel.is-active {
-  opacity: 1;
-}
-
-.ap-s2-row--2 {
-  justify-content: flex-start;
-  gap: clamp(18px, 3vw, 44px);
-}
-
-.ap-s2-arrow {
-  width: clamp(68px, 9.6vw, 146px);
-  height: auto;
-  flex-shrink: 0;
-  color: var(--dusk-blue);
-  align-self: flex-start;
-  margin-top: -6px;
-}
-
-.ap-s2-row--3 {
-  justify-content: space-between;
-  gap: clamp(16px, 2.8vw, 40px);
-}
-
-.ap-s2-asterisk {
-  width: clamp(72px, 9vw, 134px);
-  height: clamp(72px, 9vw, 134px);
-  flex-shrink: 0;
-  color: var(--dusk-blue);
-  margin-right: clamp(20px, 4.2vw, 64px);
-}
-
-.ap-s2-row--4 {
-  justify-content: flex-start;
-  gap: clamp(20px, 3.8vw, 56px);
-}
-
-/* =========================================
-   PLAY SHOWREEL CUE (inside Section 2 footer)
-========================================= */
-
-.ap-s2-reel-cue {
-  display: flex;
-  justify-content: center;
-  padding: clamp(28px, 5vh, 56px) 0 clamp(8px, 2vh, 18px);
-}
-
-.ap-s3-cue-btn {
-  border: 0;
-  padding: 6px 12px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.ap-s3-cue {
-  display: block;
-  min-height: 14px;
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: 0.68rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  text-transform: uppercase;
-  color: var(--dusk-blue);
-  white-space: nowrap;
-}
-
-/* =========================================
-   FULL-BLEED SHOWREEL STAGE (inside curved Dusk Blue band)
-========================================= */
-
-.ap-s3-stage {
-  position: relative;
-  width: 100%;
-  height: 100dvh;
-  min-height: 560px;
-  overflow: hidden;
-  background: var(--dusk-blue);
-}
-
-.ap-s3-video-frame {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  padding: 0;
-  overflow: hidden;
-  background: #163358;
-  cursor: pointer;
-}
-
-.ap-s3-video {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  pointer-events: none;
-  will-change: transform;
-}
-
-.ap-s3-scrim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle at center,
-    rgba(22, 51, 88, 0.3) 0%,
-    rgba(22, 51, 88, 0.56) 100%
-  );
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-
-.ap-s3-video-frame:hover .ap-s3-scrim {
-  opacity: 0.68;
-}
-
-.ap-s3-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.ap-s3-mark {
-  width: clamp(32px, 3.6vw, 52px);
-  height: auto;
-  margin-bottom: clamp(12px, 1.8vw, 24px);
-  opacity: 0.96;
-  filter: drop-shadow(0 6px 18px rgba(12, 30, 54, 0.45));
-}
-
-.ap-s3-title {
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(3.4rem, 11vw, 9.5rem);
-  font-weight: 700;
-  line-height: 0.86;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  color: var(--azure-mist);
-  text-shadow: 0 12px 36px rgba(12, 30, 54, 0.4);
-}
-
-.ap-s3-sub {
-  margin-top: -0.08em;
-  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 400;
-  font-size: clamp(2.6rem, 7.6vw, 6.8rem);
-  line-height: 0.95;
-  color: var(--azure-mist);
-  text-shadow: 0 10px 28px rgba(12, 30, 54, 0.42);
-}
-
-/* =========================================
-   CURVED SVG WAVE CAPS (Exact 00:05 -> 00:07!)
-========================================= */
-
-.ap-wave-cap {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% - 1px);
-  width: 100%;
-  height: clamp(54px, 9.5vw, 128px);
-  display: block;
-  pointer-events: none;
-}
-
-/* =========================================
-   SECTIONS 3 & 4 — UNIFIED CURVED DUSK BLUE BAND
-   Curved top -> Full-bleed Showreel -> ABOUT US
-========================================= */
-
-.ap-about-s4 {
-  position: relative;
-  z-index: 10;
-  width: 100%;
-  margin-top: clamp(64px, 10vw, 136px);
-  padding: 0 0 clamp(84px, 12vh, 136px);
-  background: var(--dusk-blue);
-  color: var(--azure-mist);
-}
-
-.ap-s4-inner {
-  width: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(40px, 6vw, 96px);
-  align-items: start;
-  padding: clamp(72px, 12vh, 132px) clamp(20px, 5.5vw, 84px) 0;
-}
-
-.ap-s4-eyebrow {
-  display: block;
-  margin-bottom: clamp(18px, 2.4vw, 28px);
-  min-height: 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--azure-mist);
-  opacity: 0.8;
-}
-
-.ap-s4-bio {
-  margin: 0;
-  max-width: 600px;
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(1.55rem, 3.1vw, 2.85rem);
-  font-weight: 400;
-  line-height: 1.14;
-  letter-spacing: -0.025em;
-  color: var(--azure-mist);
-}
-
-.ap-s4-right {
-  padding-top: clamp(8px, 2.4vw, 34px);
-}
-
-.ap-s4-caps {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(28px, 4vw, 52px) clamp(20px, 3vw, 44px);
-}
-
-.ap-s4-cap-title {
-  margin: 0 0 12px;
-  min-height: 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--azure-mist);
-  opacity: 0.72;
-}
-
-.ap-s4-cap-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(0.88rem, 1.1vw, 1.02rem);
-  font-weight: 400;
-  line-height: 1.38;
-  color: var(--azure-mist);
-}
-
-.ap-s4-cta {
-  margin-top: clamp(32px, 4.2vw, 52px);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 13px 26px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--azure-mist);
-  color: var(--dusk-blue);
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: 0.84rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
-}
-
-.ap-s4-cta:hover {
-  transform: scale(1.04);
-  opacity: 0.92;
-}
-
-/* =========================================
-   SECTION 5 — YEARS ROLLING COUNTER
-   Home Colour (#f0ffff Azure Mist) wave band
-========================================= */
-
-.ap-about-s5 {
-  position: relative;
-  z-index: 11;
-  width: 100%;
-  padding: clamp(56px, 10vh, 112px) clamp(20px, 5.5vw, 84px) clamp(110px, 15vh, 156px);
-  background: var(--azure-mist);
-  color: var(--dusk-blue);
-}
-
-.ap-s5-inner {
-  width: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
-}
-
-.ap-s5-headline {
-  display: flex;
-  align-items: baseline;
-  gap: clamp(20px, 4vw, 56px);
-  flex-wrap: wrap;
-}
-
-.ap-s5-word {
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: clamp(3.6rem, 11.5vw, 10.6rem);
-  font-weight: 700;
-  line-height: 0.86;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  color: var(--dusk-blue);
-}
-
-.ap-s5-count {
-  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(3.8rem, 12vw, 11.2rem);
-  line-height: 0.86;
-  color: var(--dusk-blue);
-}
-
-/* Fullscreen Showreel Lightbox */
-.ap-reel-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  padding: clamp(20px, 4vw, 56px);
-  background: rgba(22, 51, 88, 0.94);
-  backdrop-filter: blur(8px);
-}
-
-.ap-reel-inner {
-  width: 100%;
-  max-width: 1180px;
-  aspect-ratio: 16 / 9;
-  background: #163358;
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45);
-}
-
-.ap-reel-player {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-}
-
-.ap-reel-close {
-  position: fixed;
-  top: clamp(18px, 3vh, 30px);
-  right: clamp(20px, 3vw, 38px);
-  border: 1px solid rgba(240, 255, 255, 0.4);
-  border-radius: 2px;
-  padding: 8px 16px;
-  background: var(--dusk-blue);
-  color: var(--azure-mist);
-  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  cursor: pointer;
-}
-
-.ap-reel-close:hover {
-  background: var(--azure-mist);
-  color: var(--dusk-blue);
-}
-
-/* =========================================
-   FIXED MINIMAL BOTTOM BAR (auto-inverts!)
-========================================= */
-
+/* Minimal Bottom Bar matching HomeShowcase & ServicesPage */
 .ap-about-bar {
   position: fixed;
   left: 0;
@@ -637,22 +90,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--dusk-blue);
-  opacity: 0.96;
-  background: linear-gradient(
-    to top,
-    rgba(240, 255, 255, 0.88) 0%,
-    rgba(240, 255, 255, 0) 100%
-  );
-  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ap-about.is-bottom-dark .ap-about-bar {
-  color: var(--azure-mist);
-  background: linear-gradient(
-    to top,
-    rgba(38, 83, 141, 0.88) 0%,
-    rgba(38, 83, 141, 0) 100%
-  );
+  opacity: 0.94;
 }
 
 .ap-about-bar a {
@@ -687,11 +125,7 @@
   border: 0;
 }
 
-/* =========================================
-   MOBILE RESPONSIVE
-========================================= */
-
-@media (max-width: 820px) {
+@media (max-width: 780px) {
   .ap-about-word {
     transform: translate3d(0, -4vh, 0);
   }
@@ -704,108 +138,13 @@
     bottom: clamp(78px, 14vh, 118px);
   }
 
-  .ap-about-s2 {
-    margin-top: 0;
-    padding: 40px 18px 48px;
-  }
-
-  .ap-s2-grid {
-    gap: 18px;
-  }
-
-  .ap-s2-row {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .ap-s2-line,
-  .ap-s2-line--1,
-  .ap-s2-line--4 {
-    font-size: clamp(2.35rem, 11.8vw, 3.8rem);
-  }
-
-  .ap-s2-r1-media {
-    width: 100%;
-    justify-content: flex-end;
-    margin-right: 0;
-    transform: none;
-  }
-
-  .ap-s2-photo--1 {
-    width: 66%;
-    aspect-ratio: 235 / 92;
-  }
-
-  .ap-s2-arrow {
-    width: 58px;
-    margin-top: 0;
-  }
-
-  .ap-s2-row--2 {
-    justify-content: space-between;
-  }
-
-  .ap-s2-photo--2 {
-    width: 34%;
-    aspect-ratio: 118 / 82;
-  }
-
-  .ap-s2-row--3 {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .ap-s2-photo--3 {
-    width: 100%;
-    aspect-ratio: 212 / 84;
-  }
-
-  .ap-s2-asterisk {
-    display: none;
-  }
-
-  .ap-s2-row--4 {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-  }
-
-  .ap-s2-photo--4 {
-    width: 100%;
-    aspect-ratio: 242 / 128;
-  }
-
-  .ap-s3-stage {
-    height: 58dvh;
-    min-height: 360px;
-  }
-
-  .ap-s4-inner {
-    grid-template-columns: 1fr;
-    gap: 36px;
-    padding: 48px 18px 0;
-  }
-
-  .ap-s4-caps {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .ap-hide-mobile {
     display: none;
   }
 }
 
-/* Native accessible scrolling fallback */
 @media (prefers-reduced-motion: reduce) {
-  .ap-about-word-text,
-  .ap-s2-r1-media,
-  .ap-about-bar a,
-  .ap-s2-line,
-  .ap-s2-photo-img,
-  .ap-s3-mark,
-  .ap-s4-cta {
-    animation: none !important;
+  .ap-about-bar a {
     transition: none;
-    transform: none !important;
   }
 }
