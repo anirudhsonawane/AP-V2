@@ -615,6 +615,7 @@ export function ServicesPage({
             }}
             type="button"
             className={`ap-srv-thumb ${activeIndex === idx ? "is-active" : ""}`}
+            data-card-idx={idx + 1}
             onClick={() => scrollToService(idx)}
             aria-label={`Jump to service ${item.id}: ${item.title}`}
           >
@@ -624,7 +625,7 @@ export function ServicesPage({
       </div>
 
       {/* Centered floating vertical filmstrip image drum */}
-      <div className="ap-srv-stage-wrap">
+      <div className="ap-srv-stage-wrap" data-card-idx={0}>
         <div
           className="ap-srv-stage"
           role="region"
@@ -704,8 +705,8 @@ export function ServicesPage({
       />
 
       <CustomCursor
-        badgeText="Enquire"
-        cardSelector=".ap-srv-stage-wrap"
+        badgeText="View Services"
+        cardSelector=".ap-srv-stage-wrap, .ap-srv-thumb"
         darkSurfaceSelector=".ap-morph-menu"
         suspended={menuOpen}
       />
