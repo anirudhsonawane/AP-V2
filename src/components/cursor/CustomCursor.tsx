@@ -8,7 +8,7 @@ export interface CustomCursorProps {
   badgeText?: string;
   /** CSS selector for the interactive media elements that trigger the badge & pause. */
   cardSelector?: string;
-  /** CSS selector for dark surfaces where the diamond dot switches to Azure Mist. */
+  /** Kept for compatibility; dot now uses native mix-blend-mode: difference on all surfaces. */
   darkSurfaceSelector?: string;
   /** When true, suppresses card hover detection so the open menu never triggers a card. */
   suspended?: boolean;
@@ -18,25 +18,27 @@ export interface CustomCursorProps {
 
 /**
  * Standalone trailing diamond cursor dot + expanding cursor-following hover badge.
- * - Uses live elementFromPoint hit-testing so cards trigger reliably even when moving
- *   under a stationary cursor, and never trigger on clipped empty space.
- * - Manages visibility in React state so re-renders never wipe `is-visible`.
+ * - Renders dot and badge as separate top-level `position: fixed` siblings so
+ *   `mix-blend-mode: difference` on the dot blends directly against every page
+ *   color (Azure Mist, Dusk Blue, photos, text, and split wave borders) without
+ *   being isolated by a transformed wrapper — while keeping the badge razor-crisp.
  */
 export function CustomCursor({
   badgeText = "View Services",
   cardSelector = ".ap-stair-media",
-  darkSurfaceSelector = ".ap-morph-menu",
   suspended = false,
   onHoverCardChange,
 }: CustomCursorProps) {
   const [cursorVisible, setCursorVisible] = useState(false);
   const [isCardActive, setIsCardActive] = useState(false);
 
-  const layerRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLSpanElement>(null);
+  const badgeRef = useRef<HTMLSpanElement>(null);
   const badgeTextRef = useRef<HTMLSpanElement>(null);
   const pointerTargetRef = useRef({ x: -100, y: -100, visible: false });
   const pointerPosRef = useRef({ x: -100, y: -100 });
   const suspendedRef = useRef(suspended);
+  const isCardActiveRef = useRef(false);
   const onHoverChangeRef = useRef(onHoverCardChange);
 
   suspendedRef.current = suspended;
@@ -48,8 +50,9 @@ export function CustomCursor({
     ).matches;
     if (!finePointer) return;
 
-    const layer = layerRef.current;
-    if (!layer) return;
+    const dot = dotRef.current;
+    const badge = badgeRef.current;
+    if (!dot || !badge) return;
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -57,16 +60,20 @@ export function CustomCursor({
 
     let rafId = 0;
     let lastCardIdx: number | null = null;
+    let dotScale = 0;
+    let badgeOpen = 0;
     let cancelBadgeScramble = () => {};
 
     const updateHovered = (nextIdx: number | null) => {
       if (nextIdx === lastCardIdx) return;
       lastCardIdx = nextIdx;
-      setIsCardActive(nextIdx !== null);
+      const active = nextIdx !== null;
+      isCardActiveRef.current = active;
+      setIsCardActive(active);
       onHoverChangeRef.current?.(nextIdx);
 
       cancelBadgeScramble();
-      if (nextIdx !== null) {
+      if (active) {
         cancelBadgeScramble = startScramble(
           badgeTextRef.current,
           badgeText,
@@ -92,7 +99,6 @@ export function CustomCursor({
     const onLeaveDoc = () => {
       pointerTargetRef.current.visible = false;
       setCursorVisible(false);
-      layer.dataset.onDark = "false";
       updateHovered(null);
     };
 
@@ -106,14 +112,21 @@ export function CustomCursor({
       const ease = reducedMotion ? 1 : 0.22;
       pos.x += (target.x - pos.x) * ease;
       pos.y += (target.y - pos.y) * ease;
-      layer.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0)`;
+
+      const dotTarget = target.visible && !isCardActiveRef.current ? 1 : 0;
+      const badgeTarget = target.visible && isCardActiveRef.current ? 1 : 0;
+      const scaleEase = reducedMotion ? 1 : 0.26;
+      dotScale += (dotTarget - dotScale) * scaleEase;
+      badgeOpen += (badgeTarget - badgeOpen) * scaleEase;
+
+      const bScaleX = badgeOpen;
+      const bScaleY = 0.72 + badgeOpen * 0.28;
+      dot.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0) rotate(45deg) scale(${dotScale.toFixed(3)})`;
+      dot.style.visibility = dotScale > 0.01 ? "visible" : "hidden";
+      badge.style.transform = `translate3d(${(pos.x + 14).toFixed(1)}px, ${(pos.y + 18).toFixed(1)}px, 0) scaleX(${bScaleX.toFixed(3)}) scaleY(${bScaleY.toFixed(3)})`;
 
       if (target.visible) {
         const hit = document.elementFromPoint(target.x, target.y);
-        const onDark =
-          Boolean(hit?.closest(darkSurfaceSelector)) &&
-          !hit?.closest(".ap-morph-link.is-active");
-        layer.dataset.onDark = onDark ? "true" : "false";
 
         if (!suspendedRef.current) {
           const mediaEl = hit?.closest<HTMLElement>(cardSelector);
@@ -139,19 +152,23 @@ export function CustomCursor({
       window.removeEventListener("mousemove", onMove);
       document.removeEventListener("pointerleave", onLeaveDoc);
     };
-  }, [badgeText, cardSelector, darkSurfaceSelector]);
+  }, [badgeText, cardSelector]);
 
   return (
-    <div
-      ref={layerRef}
-      className={`ap-cursor-layer ${cursorVisible ? "is-visible" : ""} ${isCardActive ? "is-card-active" : ""}`}
-      aria-hidden="true"
-    >
-      <span className="ap-cursor-dot" />
-      <span className="ap-cursor-badge">
+    <>
+      <span
+        ref={dotRef}
+        className={`ap-cursor-dot ${cursorVisible && !isCardActive ? "is-visible" : ""}`}
+        aria-hidden="true"
+      />
+      <span
+        ref={badgeRef}
+        className={`ap-cursor-badge ${cursorVisible && isCardActive ? "is-card-active" : ""}`}
+        aria-hidden="true"
+      >
         <span ref={badgeTextRef}>{badgeText}</span>
       </span>
-    </div>
+    </>
   );
 }
 
