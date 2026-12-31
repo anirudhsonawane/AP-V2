@@ -283,9 +283,11 @@
   position: relative;
   z-index: 9;
   width: 100%;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: clamp(24px, 3.6vh, 42px);
   padding: clamp(28px, 5vh, 56px) clamp(20px, 5vw, 72px) clamp(32px, 5vh, 64px);
   background: var(--azure-mist);
@@ -412,7 +414,7 @@
   position: relative;
   z-index: 10;
   width: 100%;
-  margin-top: clamp(72px, 11vw, 148px);
+  margin-top: clamp(32px, 6vw, 72px);
   padding: clamp(56px, 9vh, 96px) clamp(20px, 5.5vw, 84px) clamp(76px, 12vh, 132px);
   background: var(--dusk-blue);
   color: var(--azure-mist);

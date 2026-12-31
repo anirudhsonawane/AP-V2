@@ -152,6 +152,7 @@ export function AboutPage({
   const reelCueRef = useRef<HTMLSpanElement>(null);
 
   const s2Ref = useRef<HTMLElement>(null);
+  const s3Ref = useRef<HTMLElement>(null);
   const s3FrameRef = useRef<HTMLButtonElement>(null);
   const s4Ref = useRef<HTMLElement>(null);
   const s4WavePathRef = useRef<SVGPathElement>(null);
@@ -304,9 +305,10 @@ export function AboutPage({
   useEffect(() => {
     const root = rootRef.current;
     const s2 = s2Ref.current;
+    const s3 = s3Ref.current;
     const s4 = s4Ref.current;
     const s5 = s5Ref.current;
-    if (!root || !s2 || !s4 || !s5) return;
+    if (!root || !s2 || !s3 || !s4 || !s5) return;
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -394,56 +396,91 @@ export function AboutPage({
     };
 
     const ctx = gsap.context(() => {
-      // 1. Velocity-linked editorial skewY on statement words (settles smoothly back to 0°)
-      const wordSkewers = wordRefs.current
-        .filter((el): el is HTMLParagraphElement => el !== null)
-        .map((el) => gsap.quickTo(el, "skewY", { duration: 0.42, ease: "power3.out" }));
-
-      let resetTiltTimer: number | null = null;
+      // 1. Poster row ©2026 roll
       ScrollTrigger.create({
         trigger: s2,
-        start: "top bottom",
+        start: "top 86%",
         end: "bottom top",
-        onUpdate: (self) => {
-          const vel = gsap.utils.clamp(-2.2, 2.2, self.getVelocity() / -950);
-          wordSkewers.forEach((fn) => fn(vel));
+        onEnter: runYearRoll,
+        onEnterBack: runYearRoll,
+      });
 
-          // Flex concave curved wave edge subtly with live scroll velocity
-          const sag = gsap.utils.clamp(-0.18, 0.24, Math.abs(self.getVelocity()) / 6000);
+      // Elastic liquid wobble driven by real global ScrollTrigger velocity (pure GPU transforms, zero layout feedback!)
+      const rowYTo = rowRefs.current
+        .filter((el): el is HTMLDivElement => el !== null)
+        .map((el) => gsap.quickTo(el, "y", { duration: 0.78, ease: "elastic.out(1, 0.44)" }));
+      const wordSkewTo = wordRefs.current
+        .filter((el): el is HTMLParagraphElement => el !== null)
+        .map((el) => gsap.quickTo(el, "skewY", { duration: 0.72, ease: "elastic.out(1, 0.42)" }));
+      const boxSkewTo = mediaBoxRefs.current
+        .filter((el): el is HTMLDivElement => el !== null)
+        .map((el) => gsap.quickTo(el, "skewY", { duration: 0.68, ease: "elastic.out(1, 0.45)" }));
+      const boxScaleYTo = mediaBoxRefs.current
+        .filter((el): el is HTMLDivElement => el !== null)
+        .map((el) => gsap.quickTo(el, "scaleY", { duration: 0.65, ease: "elastic.out(1, 0.46)" }));
+
+      let resetWobbleTimer: number | null = null;
+      const rowFactors = [0.65, 1.0, 1.32, 1.6];
+      const skewSigns = [1, -0.82, 0.9, -1.05];
+
+      ScrollTrigger.create({
+        trigger: root,
+        start: "top top",
+        end: "bottom bottom",
+        onUpdate: (self) => {
+          const rawV = self.getVelocity();
+          const norm = gsap.utils.clamp(-1, 1, rawV / 1700);
+          const mag = Math.abs(norm);
+
+          // Staggered elastic row ripple + subtle jelly skew/stretch on words & photo/video boxes
+          rowYTo.forEach((fn, i) => fn(norm * -22 * (rowFactors[i] ?? 1)));
+          wordSkewTo.forEach((fn, i) => fn(norm * 2.8 * (skewSigns[i] ?? 1)));
+          boxSkewTo.forEach((fn, i) => fn(norm * -1.8 * (skewSigns[i] ?? 1)));
+          boxScaleYTo.forEach((fn) => fn(1 + mag * 0.045));
+
+          // Liquid curved wave edge bows opposite scroll direction like jelly
+          const sag = gsap.utils.clamp(-0.26, 0.34, norm * 0.3);
           if (s4WavePathRef.current) {
+            gsap.killTweensOf(s4WavePathRef.current);
             s4WavePathRef.current.setAttribute(
               "d",
-              `M0 1 L0 0.72 Q0.5 ${(0.16 + sag).toFixed(3)} 1 0.72 L1 1 Z`,
+              `M0 1 L0 0.72 Q0.5 ${(0.18 + sag).toFixed(3)} 1 0.72 L1 1 Z`,
             );
           }
           if (s5WavePathRef.current) {
+            gsap.killTweensOf(s5WavePathRef.current);
             s5WavePathRef.current.setAttribute(
               "d",
-              `M0 1 L0 0.7 Q0.5 ${(0.18 + sag).toFixed(3)} 1 0.7 L1 1 Z`,
+              `M0 1 L0 0.7 Q0.5 ${(0.2 + sag).toFixed(3)} 1 0.7 L1 1 Z`,
             );
           }
 
-          if (resetTiltTimer !== null) window.clearTimeout(resetTiltTimer);
-          resetTiltTimer = window.setTimeout(() => {
-            wordSkewers.forEach((fn) => fn(0));
+          if (resetWobbleTimer !== null) window.clearTimeout(resetWobbleTimer);
+          resetWobbleTimer = window.setTimeout(() => {
+            rowYTo.forEach((fn) => fn(0));
+            wordSkewTo.forEach((fn) => fn(0));
+            boxSkewTo.forEach((fn) => fn(0));
+            boxScaleYTo.forEach((fn) => fn(1));
             if (s4WavePathRef.current) {
               gsap.to(s4WavePathRef.current, {
                 attr: { d: "M0 1 L0 0.72 Q0.5 0.16 1 0.72 L1 1 Z" },
-                duration: 0.5,
-                ease: "power3.out",
+                duration: 0.95,
+                ease: "elastic.out(1, 0.38)",
               });
             }
             if (s5WavePathRef.current) {
               gsap.to(s5WavePathRef.current, {
                 attr: { d: "M0 1 L0 0.7 Q0.5 0.18 1 0.7 L1 1 Z" },
-                duration: 0.5,
-                ease: "power3.out",
+                duration: 0.95,
+                ease: "elastic.out(1, 0.38)",
               });
             }
-          }, 90);
+          }, 70);
         },
-        onEnter: runYearRoll,
-        onEnterBack: runYearRoll,
+      });
+
+      cleanupFns.push(() => {
+        if (resetWobbleTimer !== null) window.clearTimeout(resetWobbleTimer);
       });
 
       // 2. Single-letter glyph flickers on each row as it scrolls into view
@@ -470,7 +507,7 @@ export function AboutPage({
             trigger: rowRefs.current[1],
             start: "top 88%",
             end: "top 34%",
-            scrub: 0.65,
+            scrub: 0.6,
           },
         });
         arrowTl
@@ -491,7 +528,7 @@ export function AboutPage({
               trigger: s2,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.75,
+              scrub: 0.7,
             },
           },
         );
@@ -513,20 +550,33 @@ export function AboutPage({
               trigger: box,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.7,
+              scrub: 0.65,
             },
           },
         );
       });
 
-      // 6. Section 3 PLAY SHOWREEL scramble on enter
+      // 6. Section 3 — Pinned Showreel reveal (exact 4.37.13 PM 00:04 -> 00:07 hold & expansion!)
       if (s3FrameRef.current) {
-        ScrollTrigger.create({
-          trigger: s3FrameRef.current,
-          start: "top 95%",
-          onEnter: replayReelCue,
-          onEnterBack: replayReelCue,
-        });
+        gsap.fromTo(
+          s3FrameRef.current,
+          { scale: 0.88, borderRadius: "6px" },
+          {
+            scale: 1,
+            borderRadius: "0px",
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: s3,
+              start: "top top",
+              end: "+=55%",
+              pin: true,
+              scrub: 0.6,
+              anticipatePin: 1,
+              onEnter: replayReelCue,
+              onEnterBack: replayReelCue,
+            },
+          },
+        );
       }
 
       // 7. Section 4 ABOUT US scrambles + live top/bottom dark-band color inversion
@@ -557,10 +607,6 @@ export function AboutPage({
         start: "top 88%",
         onEnter: runYearsRoll,
         onEnterBack: runYearsRoll,
-      });
-
-      cleanupFns.push(() => {
-        if (resetTiltTimer !== null) window.clearTimeout(resetTiltTimer);
       });
     }, root);
 
@@ -875,7 +921,7 @@ export function AboutPage({
       {/* =========================================
           SECTION 3 — PLAY SHOWREEL + VIDEO STAGE
       ========================================= */}
-      <section className="ap-about-s3" aria-label="Company showreel">
+      <section ref={s3Ref} className="ap-about-s3" aria-label="Company showreel">
         <button
           type="button"
           className="ap-s3-cue-btn"
