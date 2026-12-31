@@ -279,15 +279,56 @@ export function AboutPage({
       return;
     }
 
-    // Keep native scrollbar spacer synced accurately to smooth-content height
-    const syncHeight = () => {
-      const h = content.getBoundingClientRect().height;
-      spacer.style.height = `${Math.ceil(h)}px`;
+    // Measure pure static layout positions (ZERO getBoundingClientRect feedback loops inside ticker!)
+    const getStaticTop = (el: HTMLElement | null): number => {
+      let top = 0;
+      let node: HTMLElement | null = el;
+      while (node && node !== content) {
+        top += node.offsetTop;
+        node = node.offsetParent as HTMLElement | null;
+      }
+      return top;
     };
-    syncHeight();
-    const ro = new ResizeObserver(syncHeight);
+
+    let s2Top = 0;
+    let s2H = 0;
+    let rowTops: number[] = [0, 0, 0, 0];
+    let rowHeights: number[] = [0, 0, 0, 0];
+    let s3Top = 0;
+    let mediaTops = { r1: 0, r1h: 0, r2: 0, r2h: 0, r3: 0, r3h: 0, r4: 0, r4h: 0 };
+
+    const syncMetrics = () => {
+      const h = Math.ceil(content.scrollHeight);
+      spacer.style.height = `${h}px`;
+      s2Top = getStaticTop(s2);
+      s2H = s2.offsetHeight;
+      for (let i = 0; i < 4; i++) {
+        const r = rowRefs.current[i];
+        rowTops[i] = getStaticTop(r);
+        rowHeights[i] = r ? r.offsetHeight : 0;
+      }
+      s3Top = getStaticTop(s3FrameRef.current);
+      const r1Box = row1ImgRefs.current[0]?.parentElement ?? null;
+      const r2Box = mediaParallaxRefs.current[1]?.parentElement ?? null;
+      const r3Box = mediaParallaxRefs.current[2]?.parentElement ?? null;
+      const r4Box = row4ImgRefs.current[0]?.parentElement ?? null;
+      mediaTops = {
+        r1: getStaticTop(r1Box),
+        r1h: r1Box?.offsetHeight ?? 0,
+        r2: getStaticTop(r2Box),
+        r2h: r2Box?.offsetHeight ?? 0,
+        r3: getStaticTop(r3Box),
+        r3h: r3Box?.offsetHeight ?? 0,
+        r4: getStaticTop(r4Box),
+        r4h: r4Box?.offsetHeight ?? 0,
+      };
+    };
+
+    syncMetrics();
+    const ro = new ResizeObserver(syncMetrics);
     ro.observe(content);
-    window.addEventListener("resize", syncHeight);
+    window.addEventListener("resize", syncMetrics);
+    document.fonts?.ready?.then(syncMetrics);
 
     let yearRaf: number | null = null;
     const cleanupFlickers: Array<() => void> = [];
@@ -322,15 +363,21 @@ export function AboutPage({
       yearRaf = requestAnimationFrame(step);
     };
 
-    let smoothY = window.scrollY;
+    let smoothY = window.scrollY || document.documentElement.scrollTop || 0;
     let lastTime = performance.now();
 
-    const applyParallax = (el: HTMLElement | null, vpH: number, strength = 10) => {
-      if (!el || !el.parentElement) return;
-      const pRect = el.parentElement.getBoundingClientRect();
-      const norm = clamp01((vpH - pRect.top) / (vpH + pRect.height));
+    const applyParallax = (
+      el: HTMLElement | null,
+      staticTop: number,
+      staticH: number,
+      vpH: number,
+      strength = 8,
+    ) => {
+      if (!el || staticH <= 0) return;
+      const liveTop = staticTop - smoothY;
+      const norm = clamp01((vpH - liveTop) / (vpH + staticH));
       const shiftPct = (norm - 0.5) * -strength;
-      el.style.transform = `translate3d(0, ${shiftPct.toFixed(2)}%, 0) scale(1.13)`;
+      el.style.transform = `translate3d(0, ${shiftPct.toFixed(2)}%, 0) scale(1.12)`;
     };
 
     const tick = () => {
@@ -338,10 +385,12 @@ export function AboutPage({
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      // Freeze smooth scroll smoothly while lightbox modal is open
-      const targetY = reelOpenRef.current ? smoothY : window.scrollY;
-      // Silky Lenis-grade exponential GSAP inertia damping (weighty, zero jitter!)
-      const damp = 1 - Math.exp(-7.4 * dt);
+      // Freeze scroll position cleanly while lightbox modal is open
+      const rawScroll = window.scrollY || document.documentElement.scrollTop || 0;
+      const targetY = reelOpenRef.current ? smoothY : rawScroll;
+
+      // Crisp, effortless GSAP smooth scroll (tracks trackpad immediately with velvety settle — NOT sluggish!)
+      const damp = 1 - Math.exp(-13.5 * dt);
       smoothY += (targetY - smoothY) * damp;
       if (Math.abs(targetY - smoothY) < 0.08) smoothY = targetY;
 
@@ -349,88 +398,65 @@ export function AboutPage({
 
       const vpH = Math.max(1, window.innerHeight);
 
-      // 1. Hero OUR STORY subtle scale & depth recede
-      const heroP = clamp01(smoothY / (vpH * 0.85));
-      if (heroWordRef.current) {
-        const scale = 1 - heroP * 0.065;
-        const opacity = 1 - heroP * 0.52;
-        const driftY = heroP * 54 - 22;
-        heroWordRef.current.style.transform = `translate3d(0, ${driftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-        heroWordRef.current.style.opacity = opacity.toFixed(3);
-      }
+      // 1. Solid unified poster scroll — Hero OUR STORY glides cleanly straight up (no rubbery fade/shrink!)
+      // 2. Section 2 progress & ©2026 rolling odometer (pure static math, re-arms when scrolled back up)
+      const s2LiveTop = s2Top - smoothY;
+      const s2LiveBottom = s2LiveTop + s2H;
+      const s2Progress = clamp01((vpH - s2LiveTop) / (vpH * 1.45));
 
-      // 2. Section 2 overall progress & ©2026 rolling odometer (re-arms when scrolled back up!)
-      const s2Rect = s2.getBoundingClientRect();
-      const s2Progress = clamp01((vpH - s2Rect.top) / (vpH * 1.4));
-
-      if (s2Rect.top < vpH * 0.86 && s2Rect.bottom > 0) {
+      if (s2LiveTop < vpH * 0.86 && s2LiveBottom > 0) {
         triggerYearRoll();
-      } else if (s2Rect.top > vpH * 0.96 || s2Rect.bottom < 0) {
+      } else if (s2LiveTop > vpH * 0.98 || s2LiveBottom < 0) {
         yearRolledRef.current = false;
       }
 
-      // 3. Row 1 stays locked at y=0 so SINGLE Photo 01 peeks seamlessly behind footer at scrollY=0!
-      // Rows 2–4 glide smoothly into position + fire one subtle random-glyph flicker on entry.
+      // 3. Keep ALL 4 poster rows 100% locked solid together (zero bouncy stagger/fade!).
+      // Only trigger the subtle 1-letter glyph flicker when a row crosses into view (exact video detail).
       for (let i = 0; i < 4; i++) {
-        const row = rowRefs.current[i];
-        if (!row) continue;
-        const rRect = row.getBoundingClientRect();
-
-        if (i > 0) {
-          const localP = clamp01((vpH - rRect.top + 110) / (vpH * 0.58));
-          const eased = easeOutCubic(localP);
-          const y = (1 - eased) * (28 + i * 9);
-          row.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
-          row.style.opacity = `${(0.28 + eased * 0.72).toFixed(3)}`;
-        }
-
-        // Trigger crisp 1-letter flicker whenever row enters view cleanly (exact video micro-detail!)
-        const inView = rRect.top < vpH * 0.86 && rRect.bottom > vpH * 0.14;
+        const liveTop = rowTops[i] - smoothY;
+        const liveBottom = liveTop + rowHeights[i];
+        const inView = liveTop < vpH * 0.86 && liveBottom > vpH * 0.14;
         if (inView && !rowFlickeredRef.current[i]) {
           rowFlickeredRef.current[i] = true;
           const cancel = triggerSingleGlyphFlicker(wordRefs.current[i]);
           if (cancel) cleanupFlickers.push(cancel);
-        } else if (!inView && (rRect.top > vpH * 1.05 || rRect.bottom < -40)) {
+        } else if (!inView && (liveTop > vpH * 1.05 || liveBottom < -40)) {
           rowFlickeredRef.current[i] = false;
         }
       }
 
-      // 4. Curved arrow draws smoothly in/out along stroke path scrubbed to scroll
-      const row2El = rowRefs.current[1];
-      if (arrowBody && arrowHead && row2El) {
-        const r2Rect = row2El.getBoundingClientRect();
-        const drawP = easeOutCubic(clamp01((vpH - r2Rect.top + 20) / (vpH * 0.52)));
+      // 4. Curved arrow draws smoothly along stroke path scrubbed directly to smoothY
+      const r2LiveTop = rowTops[1] - smoothY;
+      if (arrowBody && arrowHead) {
+        const drawP = easeOutCubic(clamp01((vpH - r2LiveTop + 20) / (vpH * 0.5)));
         const headP = easeOutCubic(clamp01((drawP - 0.62) / 0.38));
         arrowBody.style.strokeDashoffset = `${(bodyLen * (1 - drawP)).toFixed(2)}`;
         arrowHead.style.strokeDashoffset = `${(headLen * (1 - headP)).toFixed(2)}`;
       }
 
-      // 5. Continuous bi-directional scroll rotation on the 6-petal flower asterisk
+      // 5. Continuous smooth bi-directional scroll rotation on the 6-petal flower asterisk
       if (asteriskRef.current) {
-        const deg = s2Progress * 220 + smoothY * 0.095;
+        const deg = s2Progress * 180 + smoothY * 0.08;
         asteriskRef.current.setAttribute("transform", `rotate(${deg.toFixed(2)})`);
       }
 
-      // 6. Synced inner filmstrip parallax across ALL photos, reels & looping videos
-      row1ImgRefs.current.forEach((el) => applyParallax(el, vpH, 10));
-      applyParallax(mediaParallaxRefs.current[1], vpH, 11);
-      applyParallax(mediaParallaxRefs.current[2], vpH, 11);
-      row4ImgRefs.current.forEach((el) => applyParallax(el, vpH, 10));
+      // 6. Subtle inner vertical filmstrip parallax inside each photo/video window (pure math, zero thrash!)
+      row1ImgRefs.current.forEach((el) =>
+        applyParallax(el, mediaTops.r1, mediaTops.r1h, vpH, 8),
+      );
+      applyParallax(mediaParallaxRefs.current[1], mediaTops.r2, mediaTops.r2h, vpH, 9);
+      applyParallax(mediaParallaxRefs.current[2], mediaTops.r3, mediaTops.r3h, vpH, 9);
+      row4ImgRefs.current.forEach((el) =>
+        applyParallax(el, mediaTops.r4, mediaTops.r4h, vpH, 8),
+      );
 
-      // 7. Section 3 PLAY SHOWREEL scramble trigger + subtle scale lift on showreel video
-      const s3Frame = s3FrameRef.current;
-      if (s3Frame) {
-        const s3Rect = s3Frame.getBoundingClientRect();
-        const revealP = clamp01((vpH - s3Rect.top + 120) / (vpH * 0.72));
-        const eased = easeOutCubic(revealP);
-        s3Frame.style.transform = `translate3d(0, ${((1 - eased) * 28).toFixed(1)}px, 0) scale(${(0.95 + eased * 0.05).toFixed(4)})`;
-
-        if (s3Rect.top < vpH * 1.06 && !reelCuePlayedRef.current) {
-          reelCuePlayedRef.current = true;
-          replayReelCue();
-        } else if (s3Rect.top > vpH * 1.18) {
-          reelCuePlayedRef.current = false;
-        }
+      // 7. Section 3 PLAY SHOWREEL scramble trigger (pure static math)
+      const s3LiveTop = s3Top - smoothY;
+      if (s3LiveTop < vpH * 1.05 && !reelCuePlayedRef.current) {
+        reelCuePlayedRef.current = true;
+        replayReelCue();
+      } else if (s3LiveTop > vpH * 1.18) {
+        reelCuePlayedRef.current = false;
       }
     };
 
@@ -440,7 +466,7 @@ export function AboutPage({
     return () => {
       gsap.ticker.remove(tick);
       ro.disconnect();
-      window.removeEventListener("resize", syncHeight);
+      window.removeEventListener("resize", syncMetrics);
       if (yearRaf !== null) cancelAnimationFrame(yearRaf);
       cancelReelCueRef.current();
       cleanupFlickers.forEach((fn) => fn());

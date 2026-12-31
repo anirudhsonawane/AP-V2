@@ -14,7 +14,6 @@
   min-height: 100dvh;
   background: var(--about-bg);
   color: var(--about-ink);
-  overflow-x: clip;
   user-select: none;
 }
 
@@ -142,7 +141,6 @@
   align-items: center;
   justify-content: space-between;
   gap: clamp(16px, 2.6vw, 40px);
-  will-change: transform, opacity;
 }
 
 /* Row 1 bottom-aligned so ONLY top 54px of Photo 01 peeks inside Hero fold */
@@ -258,7 +256,7 @@
   display: block;
   object-fit: cover;
   object-position: center;
-  transform: scale(1.13);
+  transform: scale(1.12);
   will-change: transform;
   pointer-events: none;
 }
