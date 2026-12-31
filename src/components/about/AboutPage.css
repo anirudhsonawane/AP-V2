@@ -1,13 +1,13 @@
 /* =========================================
-   AP-V2 — ABOUT PAGE (HERO + SECTION 2)
-   Exact Figma (AP-About-S2-RealSite-1440x900)
-   & scroll recording (1.27.25 PM) match
+   AP-V2 — ABOUT PAGE (SMOOTH GSAP SCROLL)
+   Exact match to 1.39.26 PM recording
+   + Figma (AP-About-S2-RealSite-1440x900)
 ========================================= */
 
 .ap-about {
   --about-bg: #0c1e36;
   --about-ink: var(--azure-mist);
-  /* Dual-tone highlight accent aligned with Dusk Blue × Azure Mist (swap to #fef49c for yellow!) */
+  /* Brand-aligned dual-tone accent (swap to #fef49c for Figma yellow anytime) */
   --about-accent: #7cc4fa;
   position: relative;
   width: 100%;
@@ -18,7 +18,27 @@
   user-select: none;
 }
 
-/* Keep MorphMenu seamlessly merged with the deep About canvas (bars float cleanly at rest) */
+/* Native scroll-height spacer driving the silky GSAP inertia viewport */
+.ap-about-spacer {
+  width: 100%;
+  pointer-events: none;
+}
+
+.ap-about-viewport {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--about-bg);
+}
+
+.ap-about-scroll-content {
+  width: 100%;
+  will-change: transform;
+}
+
+/* Keep MorphMenu seamlessly merged with the deep About canvas */
 .ap-about .ap-morph-panel {
   background: var(--about-bg);
 }
@@ -55,7 +75,6 @@
   will-change: transform, opacity;
 }
 
-/* Locked cap-height across OUR / STORY / OUR STORY (~82% viewport width, zero overflow) */
 .ap-about-word-text {
   display: block;
   font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
@@ -73,7 +92,6 @@
   letter-spacing: -0.038em;
 }
 
-/* Bottom-center scrambling micro-label cue (scrolls naturally up with hero!) */
 .ap-about-cue {
   position: absolute;
   left: 50%;
@@ -95,20 +113,19 @@
 
 /* =========================================
    SECTION 2 — EDITORIAL STATEMENT POSTER
-   Overlaps Hero bottom edge by 54px so the
-   SINGLE real Photo 01 peeks up seamlessly!
+   Overlaps Hero by 54px: SINGLE real Photo 01
+   peeks up seamlessly behind footer at scrollY=0!
 ========================================= */
 
 .ap-about-s2 {
   position: relative;
   z-index: 8;
   width: 100%;
-  min-height: 100dvh;
   margin-top: -54px;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 0 clamp(20px, 6.4vw, 96px) clamp(92px, 11vh, 124px);
+  padding: 0 clamp(20px, 6.4vw, 96px) clamp(56px, 8vh, 96px);
 }
 
 .ap-s2-grid {
@@ -116,7 +133,7 @@
   max-width: 1320px;
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 2.6vw, 34px);
+  gap: clamp(24px, 3.6vw, 48px);
 }
 
 .ap-s2-row {
@@ -128,7 +145,11 @@
   will-change: transform, opacity;
 }
 
-/* Display typography matching AP-About-S2-RealSite-1440x900 */
+/* Row 1 bottom-aligned so ONLY top 54px of Photo 01 peeks inside Hero fold */
+.ap-s2-row--1 {
+  align-items: flex-end;
+}
+
 .ap-s2-line {
   margin: 0;
   display: inline-flex;
@@ -141,6 +162,7 @@
   text-transform: uppercase;
   color: var(--about-ink);
   white-space: nowrap;
+  cursor: default;
 }
 
 .ap-s2-line--1 {
@@ -173,11 +195,7 @@
   margin-left: 0.16em;
 }
 
-/* Row 1 bottom-aligned so Photo 01 rises 54px into the hero bottom edge while text & ©2026 sit cleanly below the fold */
-.ap-s2-row--1 {
-  align-items: flex-end;
-}
-
+/* Row 1 right cluster: vertical ©2026 + SINGLE real Photo 01 */
 .ap-s2-r1-media {
   display: flex;
   align-items: flex-end;
@@ -204,7 +222,7 @@
   padding-top: 8px;
 }
 
-/* Photo windows with live scroll parallax + crisp reel switching */
+/* Photo & Video windows with live scrubbed inner parallax */
 .ap-s2-photo {
   position: relative;
   flex-shrink: 0;
@@ -240,7 +258,7 @@
   display: block;
   object-fit: cover;
   object-position: center;
-  transform: scale(1.12);
+  transform: scale(1.13);
   will-change: transform;
   pointer-events: none;
 }
@@ -253,7 +271,6 @@
   opacity: 1;
 }
 
-/* Row 2 layout: curved arrow + Photo 02 + “EXPERIENCE */
 .ap-s2-row--2 {
   justify-content: flex-start;
   gap: clamp(18px, 3vw, 44px);
@@ -268,7 +285,6 @@
   margin-top: -6px;
 }
 
-/* Row 3 layout: DRIVEN BY” + Photo 03 + rotating 6-petal flower asterisk */
 .ap-s2-row--3 {
   justify-content: space-between;
   gap: clamp(16px, 2.8vw, 40px);
@@ -282,10 +298,150 @@
   margin-right: clamp(20px, 4.2vw, 64px);
 }
 
-/* Row 4 layout: Photo 04 + EXCELLENCE */
 .ap-s2-row--4 {
   justify-content: flex-start;
   gap: clamp(20px, 3.8vw, 56px);
+}
+
+/* =========================================
+   SECTION 3 — PLAY SHOWREEL + VIDEO STAGE
+   Exact match to 00:07.0 -> 00:07.667
+========================================= */
+
+.ap-about-s3 {
+  position: relative;
+  z-index: 9;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(26px, 4vh, 48px);
+  padding: clamp(32px, 6vh, 64px) clamp(20px, 5vw, 72px) clamp(110px, 14vh, 150px);
+}
+
+.ap-s3-cue-btn {
+  border: 0;
+  padding: 6px 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ap-s3-cue {
+  display: block;
+  min-height: 14px;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--about-ink);
+  opacity: 0.92;
+  white-space: nowrap;
+}
+
+.ap-s3-video-frame {
+  position: relative;
+  width: 100%;
+  max-width: 1120px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #163358;
+  cursor: pointer;
+  transform-origin: center top;
+  will-change: transform;
+}
+
+.ap-s3-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.ap-s3-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at center,
+    rgba(12, 30, 54, 0.28) 0%,
+    rgba(12, 30, 54, 0.48) 100%
+  );
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.ap-s3-video-frame:hover .ap-s3-scrim {
+  opacity: 0.65;
+}
+
+.ap-s3-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(54px, 7vw, 108px);
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: 0.94;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 24px rgba(12, 30, 54, 0.55));
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-s3-video-frame:hover .ap-s3-mark {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+/* Fullscreen Showreel Lightbox */
+.ap-reel-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 4vw, 56px);
+  background: rgba(8, 18, 32, 0.94);
+  backdrop-filter: blur(8px);
+}
+
+.ap-reel-inner {
+  width: 100%;
+  max-width: 1180px;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6);
+}
+
+.ap-reel-player {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.ap-reel-close {
+  position: fixed;
+  top: clamp(18px, 3vh, 30px);
+  right: clamp(20px, 3vw, 38px);
+  border: 1px solid rgba(240, 255, 255, 0.35);
+  border-radius: 2px;
+  padding: 8px 16px;
+  background: rgba(12, 30, 54, 0.8);
+  color: var(--about-ink);
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.ap-reel-close:hover {
+  background: var(--azure-mist);
+  color: var(--about-bg);
 }
 
 /* =========================================
@@ -312,7 +468,7 @@
   opacity: 0.92;
   background: linear-gradient(
     to top,
-    rgba(12, 30, 54, 0.78) 0%,
+    rgba(12, 30, 54, 0.82) 0%,
     rgba(12, 30, 54, 0) 100%
   );
 }
@@ -350,7 +506,7 @@
 }
 
 /* =========================================
-   MOBILE (mirrors AP-About-S2-RealSite-Mobile-375x667)
+   MOBILE RESPONSIVE
 ========================================= */
 
 @media (max-width: 780px) {
@@ -368,7 +524,7 @@
 
   .ap-about-s2 {
     margin-top: 0;
-    padding: 40px 18px 110px;
+    padding: 40px 18px 48px;
   }
 
   .ap-s2-grid {
@@ -437,16 +593,33 @@
     aspect-ratio: 242 / 128;
   }
 
+  .ap-about-s3 {
+    padding: 28px 18px 120px;
+  }
+
   .ap-hide-mobile {
     display: none;
   }
 }
 
+/* Native accessible scrolling fallback */
 @media (prefers-reduced-motion: reduce) {
+  .ap-about-spacer {
+    display: none;
+  }
+
+  .ap-about-viewport {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+
   .ap-s2-r1-media,
   .ap-about-bar a,
   .ap-s2-row,
-  .ap-s2-photo-img {
+  .ap-s2-photo-img,
+  .ap-s3-video-frame,
+  .ap-s3-mark {
     transition: none;
     transform: none !important;
   }
