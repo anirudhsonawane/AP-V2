@@ -19,7 +19,7 @@ interface ServicesPageProps {
 const TOTAL = SHOWCASE_SERVICES.length;
 const LANDING_OFFSET = -3.1;
 const LANDING_DURATION_MS = 2150;
-const IDLE_DELAY_MS = 3400;
+const IDLE_DELAY_MS = 5000;
 const AUTO_STEP_DURATION_MS = 1180;
 
 function easeInOutCubic(t: number): number {
