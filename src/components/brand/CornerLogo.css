@@ -99,70 +99,87 @@
 }
 
 .ap-corner-mark:hover .ap-corner-base {
-  animation: apLogoBaseHide 1.15s steps(1, end) infinite;
+  animation: apLogoBaseHide 2.4s steps(1, end) infinite;
 }
 
 .ap-corner-mark:hover .ap-corner-ghost {
-  animation: apLogoGhost 1.15s steps(1, end) infinite;
+  animation: apLogoGhost 2.4s steps(1, end) infinite;
 }
 
 .ap-corner-mark:hover .ap-corner-slice--1 {
-  animation: apLogoSlice1 1.15s steps(1, end) infinite;
+  animation: apLogoSlice1 2.4s steps(1, end) infinite;
 }
 
 .ap-corner-mark:hover .ap-corner-slice--2 {
-  animation: apLogoSlice2 1.15s steps(1, end) infinite;
+  animation: apLogoSlice2 2.4s steps(1, end) infinite;
 }
 
 .ap-corner-mark:hover .ap-corner-slice--3 {
-  animation: apLogoSlice3 1.15s steps(1, end) infinite;
+  animation: apLogoSlice3 2.4s steps(1, end) infinite;
 }
 
 .ap-corner-mark:hover .ap-corner-slice--4 {
-  animation: apLogoSlice1 1.15s steps(1, end) 0.04s infinite reverse;
+  animation: apLogoSlice4 2.4s steps(1, end) infinite;
 }
 
 .ap-corner-mark:hover .ap-corner-slice--5 {
-  animation: apLogoSlice2 1.15s steps(1, end) 0.06s infinite reverse;
+  animation: apLogoSlice5 2.4s steps(1, end) infinite;
 }
 
+/* Crisp ~0.38s burst (0–16%) followed by calm ~2.0s crisp hold (17–100%) */
 @keyframes apLogoBaseHide {
-  0%, 38% { opacity: 0; }
-  40%, 100% { opacity: 1; }
+  0%, 15% { opacity: 0; }
+  17%, 100% { opacity: 1; }
 }
 
 @keyframes apLogoGhost {
   0%   { opacity: 0.72; transform: translate3d(-4px, 0, 0); }
-  10%  { opacity: 0.6; transform: translate3d(5px, -1px, 0); }
-  20%  { opacity: 0.55; transform: translate3d(-3px, 1px, 0); }
-  30%  { opacity: 0.7; transform: translate3d(4px, 0, 0); }
-  38%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
+  4%   { opacity: 0.6; transform: translate3d(5px, -1px, 0); }
+  8%   { opacity: 0.55; transform: translate3d(-3px, 1px, 0); }
+  12%  { opacity: 0.7; transform: translate3d(4px, 0, 0); }
+  16%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes apLogoSlice1 {
   0%   { opacity: 1; transform: translate3d(-7px, 0, 0); }
-  8%   { opacity: 1; transform: translate3d(6px, 0, 0); }
-  16%  { opacity: 1; transform: translate3d(-9px, 0, 0); }
-  24%  { opacity: 1; transform: translate3d(4px, 0, 0); }
-  32%  { opacity: 1; transform: translate3d(-3px, 0, 0); }
-  38%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
+  3%   { opacity: 1; transform: translate3d(6px, 0, 0); }
+  7%   { opacity: 1; transform: translate3d(-9px, 0, 0); }
+  11%  { opacity: 1; transform: translate3d(4px, 0, 0); }
+  14%  { opacity: 1; transform: translate3d(-3px, 0, 0); }
+  16%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes apLogoSlice2 {
   0%   { opacity: 1; transform: translate3d(8px, 0, 0); }
-  10%  { opacity: 1; transform: translate3d(-6px, 0, 0); }
-  20%  { opacity: 1; transform: translate3d(10px, 0, 0); }
-  30%  { opacity: 1; transform: translate3d(-5px, 0, 0); }
-  38%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
+  4%   { opacity: 1; transform: translate3d(-6px, 0, 0); }
+  9%   { opacity: 1; transform: translate3d(10px, 0, 0); }
+  13%  { opacity: 1; transform: translate3d(-5px, 0, 0); }
+  16%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes apLogoSlice3 {
   0%   { opacity: 1; transform: translate3d(-5px, 0, 0); }
-  9%   { opacity: 1; transform: translate3d(9px, 0, 0); }
-  18%  { opacity: 1; transform: translate3d(-8px, 0, 0); }
-  27%  { opacity: 1; transform: translate3d(5px, 0, 0); }
-  34%  { opacity: 1; transform: translate3d(-4px, 0, 0); }
-  38%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
+  4%   { opacity: 1; transform: translate3d(9px, 0, 0); }
+  8%   { opacity: 1; transform: translate3d(-8px, 0, 0); }
+  12%  { opacity: 1; transform: translate3d(5px, 0, 0); }
+  15%  { opacity: 1; transform: translate3d(-4px, 0, 0); }
+  16%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes apLogoSlice4 {
+  0%   { opacity: 1; transform: translate3d(6px, 0, 0); }
+  4%   { opacity: 1; transform: translate3d(-8px, 0, 0); }
+  9%   { opacity: 1; transform: translate3d(5px, 0, 0); }
+  13%  { opacity: 1; transform: translate3d(-4px, 0, 0); }
+  16%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes apLogoSlice5 {
+  0%   { opacity: 1; transform: translate3d(-6px, 0, 0); }
+  5%   { opacity: 1; transform: translate3d(7px, 0, 0); }
+  10%  { opacity: 1; transform: translate3d(-5px, 0, 0); }
+  14%  { opacity: 1; transform: translate3d(4px, 0, 0); }
+  16%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -46,7 +46,7 @@ export default function App() {
     (target: RouteView, serviceIdx = 0) => {
       if (target === route && target === "home") return;
       pendingRef.current = { route: target, serviceIdx };
-      setTxLabel(target === "services" ? "SERVICES" : "AYUSH");
+      setTxLabel(target === "services" ? "SERVICES" : "HOME");
       setTxKey((k) => k + 1);
     },
     [route],
