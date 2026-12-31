@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SHOWCASE_SERVICES } from "../../data/services";
+import { startScramble } from "../../utils/scramble";
 import { CustomCursor } from "../cursor/CustomCursor";
 import { MorphMenu } from "../menu/MorphMenu";
 import "./ServicesPage.css";
@@ -20,14 +21,24 @@ function wrapSigned(offset: number, length: number): number {
   return o;
 }
 
+/** Splits each title on the last space into 2 balanced stacked uppercase lines. */
+function splitTitleLines(title: string): [string, string] {
+  const idx = title.lastIndexOf(" ");
+  if (idx === -1) return [title, ""];
+  return [title.slice(0, idx), title.slice(idx + 1)];
+}
+
+const TITLE_LINES = SHOWCASE_SERVICES.map((item) => splitTitleLines(item.title));
+
 /**
- * Infinite 3D cylindrical Services scroll index (exact auge-xp.com 9:06 AM scroll physics):
+ * Infinite 3D cylindrical Services scroll index (exact auge-xp.com 9:15 AM scroll physics):
  * - Clean open left side with mirrored parenthesized index arc (001)..(007)
  * - Centered floating vertical filmstrip image whose top & bottom edges bow cleanly
  *   rainbow (∩) when scrolling down, bowl (∪) when scrolling up, flat at rest
- * - Scroll-linked curved Dusk Blue <-> Azure Mist background band flattening at rest
- * - Right-side orbital titles curving inward above & below the image frame
- * - Silky inertia with gentle magnetic detent snap onto each integer service
+ * - Seamless multi-copy curved Dusk Blue <-> Azure Mist background bands flattening at rest
+ * - 2-line stacked uppercase orbital titles with velocity-linked clockwise/counter-clockwise
+ *   center tilt, asymmetric leading-edge vertical stretch & trailing-edge squash, and hover
+ *   glyph-scramble synced across both ink planes
  */
 export function ServicesPage({
   initialIndex = 0,
@@ -44,9 +55,14 @@ export function ServicesPage({
   const slideRefs = useRef<(HTMLImageElement | null)[]>([]);
   const lightTitleRefs = useRef<(HTMLDivElement | null)[]>([]);
   const darkTitleRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const lightLine1Refs = useRef<(HTMLSpanElement | null)[]>([]);
+  const lightLine2Refs = useRef<(HTMLSpanElement | null)[]>([]);
+  const darkLine1Refs = useRef<(HTMLSpanElement | null)[]>([]);
+  const darkLine2Refs = useRef<(HTMLSpanElement | null)[]>([]);
   const lightIdxRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const darkIdxRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const hitRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const cancelScramblesRef = useRef<Array<() => void>>([]);
 
   const targetPosRef = useRef(initialIndex);
   const currentPosRef = useRef(initialIndex);
@@ -54,6 +70,36 @@ export function ServicesPage({
   const lastActiveRef = useRef(initialIndex);
 
   menuOpenRef.current = menuOpen;
+
+  const triggerHoverScramble = useCallback((idx: number) => {
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    cancelScramblesRef.current[idx]?.();
+    const [line1, line2] = TITLE_LINES[idx];
+    const stop1 = startScramble(
+      lightLine1Refs.current[idx],
+      line1.toUpperCase(),
+      460,
+      reducedMotion,
+      true,
+      darkLine1Refs.current[idx],
+    );
+    const stop2 = line2
+      ? startScramble(
+          lightLine2Refs.current[idx],
+          line2.toUpperCase(),
+          540,
+          reducedMotion,
+          true,
+          darkLine2Refs.current[idx],
+        )
+      : () => {};
+    cancelScramblesRef.current[idx] = () => {
+      stop1();
+      stop2();
+    };
+  }, []);
 
   const scrollToService = useCallback((targetServiceIdx: number) => {
     const current = targetPosRef.current;
@@ -78,6 +124,7 @@ export function ServicesPage({
     let dragStartTarget = 0;
     let snapTimer: number | null = null;
     let bowCurrent = 0;
+    let velSmooth = 0;
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -168,6 +215,16 @@ export function ServicesPage({
         : Math.max(-0.075, Math.min(0.075, diff * 0.095));
       bowCurrent += (targetBow - bowCurrent) * (1 - Math.exp(-10 * dt));
 
+      // Smoothed scroll velocity for elastic word tilt + leading-edge stretch / trailing-edge squash
+      const velTarget = reducedMotion
+        ? 0
+        : Math.max(-1.45, Math.min(1.45, diff * 1.12));
+      velSmooth += (velTarget - velSmooth) * (1 - Math.exp(-8.5 * dt));
+      const velMag = Math.abs(velSmooth);
+      // When content moves DOWN (velSmooth < 0), bottom words (off > 0) are the leading edge;
+      // when content moves UP (velSmooth > 0), top words (off < 0) are the leading edge.
+      const leadDir = velSmooth >= 0 ? -1 : 1;
+
       // 1. Live curved SVG barrel clip kept strictly inside [0..1] (Safari-proof!)
       // bow > 0 (scrolling down) => ∩ rainbow arch; bow < 0 (scrolling up) => ∪ bowl
       const b = Math.min(0.085, Math.abs(bowCurrent));
@@ -220,20 +277,53 @@ export function ServicesPage({
           }
         }
 
-        // Right-side orbital titles: keep -1/0/+1 cleanly outside the image frame;
-        // curve inward above/below only once |off| > 1.15 (zero overlap with photo edges!)
-        const ty = mobile
-          ? off * 46
-          : off * Math.min(98, vpH * 0.122);
-        const curveT = Math.max(0, abs - 1.15);
-        const arcX = mobile ? 0 : curveT * curveT * -36;
-        const scale = Math.max(0.58, 1.0 - abs * 0.12);
-        const scaleY = Math.max(0.7, 1 - abs * 0.08);
-        const opacity = Math.max(0, 1 - Math.max(0, abs - 2.3) * 0.45);
+        // Right-side 2-line orbital titles:
+        // - Active word steps slightly right (+44px) for spotlight separation
+        // - Curves smoothly inward above/below the image frame once |off| > 1.28
+        // - Tilts cleanly with scroll velocity near center (0° at rest!)
+        // - Stretches tall & narrow at the leading edge, squashes compact at the trailing edge
+        const baseTy = mobile
+          ? off * 54
+          : off * Math.min(104, vpH * 0.128);
+        const curveT = Math.max(0, abs - 1.28);
+        const centerOutX = mobile
+          ? 0
+          : Math.exp(-(off * off) / 0.55) * 44;
+        const arcX = mobile ? 0 : centerOutX - curveT * curveT * 62;
+
+        const baseScale = Math.max(0.76, 1.0 - abs * 0.085);
+        const leadFactor = (off / 2.55) * leadDir * velMag;
+        const stretchAmt = reducedMotion
+          ? 0
+          : Math.max(-0.32, Math.min(1.05, leadFactor * 1.08));
+        const itemScaleY = baseScale * (1 + stretchAmt);
+        const itemScaleX =
+          baseScale *
+          (stretchAmt > 0
+            ? Math.max(0.74, 1 - stretchAmt * 0.18)
+            : 1 - stretchAmt * 0.08);
+
+        // Give tall leading-edge letters breathing room; bunch trailing stack tightly
+        const tyShift =
+          reducedMotion || abs < 0.02
+            ? 0
+            : Math.sign(off) *
+              (leadFactor > 0
+                ? Math.min(28, leadFactor * 22)
+                : Math.max(-18, leadFactor * 16));
+        const ty = baseTy + tyShift;
+
+        // Smooth center-weighted tilt following scroll velocity (0° razor-horizontal at rest!)
+        const tiltBell = Math.exp(-(off * off) / 2.4);
+        const rotDeg = reducedMotion
+          ? 0
+          : Math.max(-9, Math.min(9, -velSmooth * 7.8 * tiltBell));
+
+        const opacity = Math.max(0, 1 - Math.max(0, abs - 2.95) * 0.65);
 
         const titleTransform = mobile
-          ? `translate3d(-50%, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}, ${scaleY.toFixed(3)})`
-          : `translate3d(${arcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}, ${scaleY.toFixed(3)})`;
+          ? `translate3d(-50%, ${ty.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${itemScaleX.toFixed(3)}, ${itemScaleY.toFixed(3)})`
+          : `translate3d(${arcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${itemScaleX.toFixed(3)}, ${itemScaleY.toFixed(3)})`;
 
         const lightT = lightTitleRefs.current[i];
         const darkT = darkTitleRefs.current[i];
@@ -251,10 +341,19 @@ export function ServicesPage({
           hitT.style.pointerEvents = abs < 3.1 ? "auto" : "none";
         }
 
-        // Mirror left-side parenthesized index arc: (001) .. (007) — zero overlap with photo!
-        const idxArcX = curveT * curveT * 36;
-        const idxTransform = `translate3d(${idxArcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${Math.max(0.76, 1 - abs * 0.08).toFixed(3)})`;
-        const idxOpacity = Math.max(0, 0.88 - Math.max(0, abs - 2.2) * 0.4);
+        // Mirror left-side parenthesized index arc: (001) .. (007)
+        // Indices also stretch subtly at the leading edge (matching 9:15 AM recording!)
+        const idxArcX = -centerOutX + curveT * curveT * 62;
+        const idxScaleY = Math.max(
+          0.74,
+          Math.min(1.68, baseScale * (1 + stretchAmt * 0.78)),
+        );
+        const idxScaleX = Math.max(
+          0.76,
+          Math.min(1.04, baseScale * (1 - stretchAmt * 0.14)),
+        );
+        const idxTransform = `translate3d(${idxArcX.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${idxScaleX.toFixed(3)}, ${idxScaleY.toFixed(3)})`;
+        const idxOpacity = Math.max(0, 0.94 - Math.max(0, abs - 2.95) * 0.6);
 
         const lightI = lightIdxRefs.current[i];
         const darkI = darkIdxRefs.current[i];
@@ -276,6 +375,7 @@ export function ServicesPage({
     return () => {
       cancelAnimationFrame(rafId);
       if (snapTimer !== null) window.clearTimeout(snapTimer);
+      cancelScramblesRef.current.forEach((fn) => fn?.());
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
@@ -289,29 +389,53 @@ export function ServicesPage({
 
   const renderWheelText = (
     titleArr: React.MutableRefObject<(HTMLDivElement | null)[]>,
+    line1Arr: React.MutableRefObject<(HTMLSpanElement | null)[]>,
+    line2Arr: React.MutableRefObject<(HTMLSpanElement | null)[]>,
     idxArr: React.MutableRefObject<(HTMLSpanElement | null)[]>,
   ) =>
-    SHOWCASE_SERVICES.map((item, idx) => (
-      <div key={item.id}>
-        <span
-          ref={(el) => {
-            idxArr.current[idx] = el;
-          }}
-          className="ap-srv-index"
-        >
-          {`(00${idx + 1})`}
-        </span>
-        <div
-          ref={(el) => {
-            titleArr.current[idx] = el;
-          }}
-          className={`ap-srv-title-item ${activeIndex === idx ? "is-active" : ""}`}
-        >
-          <span className="ap-srv-title-text">{item.title}</span>
-          <span className="ap-srv-title-cat">{item.category}</span>
+    SHOWCASE_SERVICES.map((item, idx) => {
+      const [line1, line2] = TITLE_LINES[idx];
+      return (
+        <div key={item.id}>
+          <span
+            ref={(el) => {
+              idxArr.current[idx] = el;
+            }}
+            className="ap-srv-index"
+          >
+            {`(00${idx + 1})`}
+          </span>
+          <div
+            ref={(el) => {
+              titleArr.current[idx] = el;
+            }}
+            className={`ap-srv-title-item ${activeIndex === idx ? "is-active" : ""}`}
+          >
+            <span className="ap-srv-title-text">
+              <span
+                ref={(el) => {
+                  line1Arr.current[idx] = el;
+                }}
+                className="ap-srv-title-line"
+              >
+                {line1}
+              </span>
+              {line2 ? (
+                <span
+                  ref={(el) => {
+                    line2Arr.current[idx] = el;
+                  }}
+                  className="ap-srv-title-line"
+                >
+                  {line2}
+                </span>
+              ) : null}
+            </span>
+            <span className="ap-srv-title-cat">{item.category}</span>
+          </div>
         </div>
-      </div>
-    ));
+      );
+    });
 
   return (
     <main
@@ -374,28 +498,43 @@ export function ServicesPage({
 
       {/* Dual synced ink planes cleanly switched along the live curved arc */}
       <div className="ap-srv-plane ap-srv-plane--light" aria-hidden="true">
-        {renderWheelText(lightTitleRefs, lightIdxRefs)}
+        {renderWheelText(
+          lightTitleRefs,
+          lightLine1Refs,
+          lightLine2Refs,
+          lightIdxRefs,
+        )}
       </div>
       <div className="ap-srv-plane ap-srv-plane--dark" aria-hidden="true">
-        {renderWheelText(darkTitleRefs, darkIdxRefs)}
+        {renderWheelText(
+          darkTitleRefs,
+          darkLine1Refs,
+          darkLine2Refs,
+          darkIdxRefs,
+        )}
       </div>
 
-      {/* Clickable hit targets for the 3D title wheel */}
+      {/* Clickable hit targets for the 3D title wheel (hover triggers synced glyph scramble) */}
       <div className="ap-srv-hits">
-        {SHOWCASE_SERVICES.map((item, idx) => (
-          <button
-            key={item.id}
-            ref={(el) => {
-              hitRefs.current[idx] = el;
-            }}
-            type="button"
-            className="ap-srv-hit"
-            onClick={() => scrollToService(idx)}
-            aria-label={`Focus service ${item.id}: ${item.title}`}
-          >
-            {item.title}
-          </button>
-        ))}
+        {SHOWCASE_SERVICES.map((item, idx) => {
+          const [line1, line2] = TITLE_LINES[idx];
+          return (
+            <button
+              key={item.id}
+              ref={(el) => {
+                hitRefs.current[idx] = el;
+              }}
+              type="button"
+              className="ap-srv-hit"
+              onClick={() => scrollToService(idx)}
+              onPointerEnter={() => triggerHoverScramble(idx)}
+              aria-label={`Focus service ${item.id}: ${item.title}`}
+            >
+              <span className="ap-srv-title-line">{line1}</span>
+              {line2 ? <span className="ap-srv-title-line">{line2}</span> : null}
+            </button>
+          );
+        })}
       </div>
 
       {/* Top-right AP mark returns home through curved transition */}
