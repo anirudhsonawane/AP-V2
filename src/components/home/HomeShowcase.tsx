@@ -333,14 +333,22 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
 
   return (
     <div className={`ap-home ${revealed ? "is-revealed" : ""}`}>
-      {/* Fixed top-right AP mark (click replays intro) */}
+      {/* Fixed top-right AP mark with crisp CRT slice-glitch hover (click replays intro) */}
       <button
         type="button"
         className="ap-corner-mark"
         onClick={onReplayIntro}
         aria-label="Ayush Pharma & Engineering — replay intro"
         title="Replay intro"
-      />
+      >
+        <span className="ap-corner-base" aria-hidden="true" />
+        <span className="ap-corner-ghost" aria-hidden="true" />
+        <span className="ap-corner-slice ap-corner-slice--1" aria-hidden="true" />
+        <span className="ap-corner-slice ap-corner-slice--2" aria-hidden="true" />
+        <span className="ap-corner-slice ap-corner-slice--3" aria-hidden="true" />
+        <span className="ap-corner-slice ap-corner-slice--4" aria-hidden="true" />
+        <span className="ap-corner-slice ap-corner-slice--5" aria-hidden="true" />
+      </button>
 
       {/* Top 63%: Elongated Infinite Staircase Horizontal Services Carousel */}
       <div
