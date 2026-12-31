@@ -41,6 +41,49 @@ const ROW4_REEL = [
   "/assets/services/airflow.jpg",
 ] as const;
 
+const CAPABILITIES = [
+  {
+    title: "VALIDATION",
+    items: [
+      "Airflow Visualisation",
+      "Cleanroom Qualification",
+      "Thermal Mapping",
+      "CSV & PLC Validation",
+      "Data Integrity",
+    ],
+  },
+  {
+    title: "ASEPTIC & STERILITY",
+    items: [
+      "Media Fill Simulation",
+      "Pure Steam Testing",
+      "Autoclave Qualification",
+      "Lyophilizer Mapping",
+      "DHS Validation",
+    ],
+  },
+  {
+    title: "HVAC & UTILITIES",
+    items: [
+      "HVAC Validations",
+      "Compressed Gas Sampling",
+      "ISO 8573 Testing",
+      "HEPA Filter Integrity",
+      "Recovery Studies",
+    ],
+  },
+  {
+    title: "COMPLIANCE",
+    items: [
+      "EU GMP Annex 1",
+      "US FDA 21 CFR Part 11",
+      "ISO 14644 Standards",
+      "EN 285 · HTM 2010",
+      "ISO 9001:2015 Certified",
+    ],
+  },
+] as const;
+
 const UPPER_ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /** Single-letter random glyph flicker (matches 00:03.5 WHP / EQP / XECOMES in recording) */
@@ -105,6 +148,9 @@ export function AboutPage({
   const s3FrameRef = useRef<HTMLButtonElement>(null);
   const s3VideoRef = useRef<HTMLVideoElement>(null);
   const s3SplitRef = useRef<HTMLDivElement>(null);
+  const s4Ref = useRef<HTMLElement>(null);
+  const s4EyebrowRef = useRef<HTMLSpanElement>(null);
+  const s4CapTitleRefs = useRef<(HTMLHeadingElement | null)[]>([]);
   const reelCueRef = useRef<HTMLSpanElement>(null);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const wordRefs = useRef<(HTMLParagraphElement | null)[]>([]);
@@ -440,12 +486,50 @@ export function AboutPage({
         );
       }
 
-      if (s3SplitRef.current) {
+      if (s3SplitRef.current && s4Ref.current) {
+        // Flip bottom footer bar over the continuous Dusk Blue zone (Showreel bottom + About Us)
         ScrollTrigger.create({
           trigger: s3SplitRef.current,
+          endTrigger: s4Ref.current,
           start: "top bottom-=24px",
           end: "bottom bottom-=24px",
           toggleClass: { targets: root, className: "is-bottom-dark" },
+        });
+
+        // Flip top-right AP mark to Azure Mist once the Dusk Blue band reaches the top
+        ScrollTrigger.create({
+          trigger: s3SplitRef.current,
+          endTrigger: s4Ref.current,
+          start: "top 44px",
+          end: "bottom 44px",
+          toggleClass: { targets: root, className: "is-top-dark" },
+        });
+      }
+
+      // 8. Step 4 — Scramble ABOUT US eyebrow & 2×2 capability titles on enter / re-enter
+      if (s4Ref.current) {
+        const runS4Scrambles = () => {
+          cleanupFns.push(
+            startScramble(s4EyebrowRef.current, "ABOUT US", 680, false, true),
+          );
+          CAPABILITIES.forEach((cap, idx) => {
+            cleanupFns.push(
+              startScramble(
+                s4CapTitleRefs.current[idx],
+                cap.title,
+                720 + idx * 90,
+                false,
+                true,
+              ),
+            );
+          });
+        };
+
+        ScrollTrigger.create({
+          trigger: s4Ref.current,
+          start: "top 82%",
+          onEnter: runS4Scrambles,
+          onEnterBack: runS4Scrambles,
         });
       }
 
@@ -809,6 +893,53 @@ export function AboutPage({
               2012.
             </p>
           </button>
+        </div>
+      </section>
+
+      {/* Step 4 — About Us & 2×2 Capabilities (seamless Dusk Blue continuation below Showreel) */}
+      <section ref={s4Ref} className="ap-about-s4" aria-label="About Us and capabilities">
+        <div className="ap-s4-inner">
+          <div className="ap-s4-left">
+            <span ref={s4EyebrowRef} className="ap-s4-eyebrow">
+              ABOUT US
+            </span>
+            <p className="ap-s4-bio">
+              AYUSH PHARMA &amp; ENGINEERING© is an ISO 9001:2015 certified CQV
+              &amp; validation partner delivering cleanroom qualification,
+              sterility assurance, and regulatory compliance across India since
+              2012.
+            </p>
+          </div>
+
+          <div className="ap-s4-right">
+            <div className="ap-s4-caps">
+              {CAPABILITIES.map((cap, idx) => (
+                <div key={cap.title} className="ap-s4-cap">
+                  <h2
+                    ref={(el) => {
+                      s4CapTitleRefs.current[idx] = el;
+                    }}
+                    className="ap-s4-cap-title"
+                  >
+                    {cap.title}
+                  </h2>
+                  <ul className="ap-s4-cap-list">
+                    {cap.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="ap-s4-cta"
+              onClick={() => onOpenServices(0)}
+            >
+              View all Services
+            </button>
+          </div>
         </div>
       </section>
 
