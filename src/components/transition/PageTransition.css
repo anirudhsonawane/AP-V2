@@ -1,0 +1,94 @@
+/* =========================================
+   AP-V2 — CURVED WAVE PAGE TRANSITION
+   Palette: Dusk Blue (#26538D) × Azure Mist (#F0FFFF)
+========================================= */
+
+.ap-pt {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: auto;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ap-pt.is-done {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.ap-pt-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ap-pt-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ap-pt.is-text-in .ap-pt-center {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ap-pt.is-text-out .ap-pt-center {
+  opacity: 0;
+  transform: translateY(-20px);
+  transition:
+    opacity 0.16s ease,
+    transform 0.2s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.ap-pt-word {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: "Helvetica Neue", "Inter", Arial, sans-serif;
+  font-size: clamp(2.8rem, 7vw, 5.2rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--azure-mist);
+}
+
+.ap-pt-italic {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  padding: 0 0.04em;
+  letter-spacing: 0;
+}
+
+.ap-pt-counter {
+  position: absolute;
+  bottom: clamp(18px, 3vh, 28px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--azure-mist);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.ap-pt.is-text-in .ap-pt-counter {
+  opacity: 1;
+}
+
+.ap-pt.is-text-out .ap-pt-counter {
+  opacity: 0;
+}

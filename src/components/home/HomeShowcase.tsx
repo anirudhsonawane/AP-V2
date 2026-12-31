@@ -10,12 +10,17 @@ import "./HomeShowcase.css";
 interface HomeShowcaseProps {
   revealed: boolean;
   onReplayIntro: () => void;
+  onOpenServices: (serviceIdx?: number) => void;
 }
 
 const EYEBROW_TEXT = "AYUSH PHARMA & ENGINEERING©";
 const BADGE_TEXT = "View Services";
 
-export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
+export function HomeShowcase({
+  revealed,
+  onReplayIntro,
+  onOpenServices,
+}: HomeShowcaseProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
 
@@ -60,6 +65,7 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
     let dragging = false;
     let dragStartX = 0;
     let dragStartTarget = 0;
+    let dragMovedPx = 0;
     let wmSkewCurrent = 0;
     let rafId = 0;
     let lastTime = performance.now();
@@ -126,16 +132,31 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       dragging = true;
       dragStartX = event.clientX;
       dragStartTarget = scrollTargetRef.current;
+      dragMovedPx = 0;
     };
 
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging) return;
-      scrollTargetRef.current =
-        dragStartTarget - (event.clientX - dragStartX) * 1.35;
+      const dx = event.clientX - dragStartX;
+      dragMovedPx = Math.max(dragMovedPx, Math.abs(dx));
+      scrollTargetRef.current = dragStartTarget - dx * 1.35;
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (event: PointerEvent) => {
+      if (!dragging) return;
+      const wasClick = dragMovedPx < 6;
       dragging = false;
+      if (wasClick && !menuOpenRef.current) {
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const mediaEl = hit?.closest<HTMLElement>(".ap-stair-media");
+        if (mediaEl) {
+          const rawIdx = Number(mediaEl.dataset.cardIdx ?? "0");
+          const serviceIdx = Number.isFinite(rawIdx)
+            ? rawIdx % SHOWCASE_SERVICES.length
+            : 0;
+          onOpenServices(serviceIdx);
+        }
+      }
     };
 
     window.addEventListener("wheel", onWheel, { passive: false });
@@ -447,7 +468,13 @@ export function HomeShowcase({ revealed, onReplayIntro }: HomeShowcaseProps) {
       </section>
 
       {/* Standalone Morphing Menu module (src/components/menu) */}
-      <MorphMenu isOpen={menuOpen} onOpenChange={setMenuOpen} />
+      <MorphMenu
+        isOpen={menuOpen}
+        onOpenChange={setMenuOpen}
+        onNavigate={(target) => {
+          if (target === "services") onOpenServices(0);
+        }}
+      />
 
       {/* Standalone Trailing Cursor & Hover Badge module (src/components/cursor) */}
       <CustomCursor
